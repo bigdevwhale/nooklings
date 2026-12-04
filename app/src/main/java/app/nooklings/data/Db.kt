@@ -49,6 +49,15 @@ interface JarDao {
 
     @Query("DELETE FROM openings WHERE jar = :id")
     suspend fun forgetOpenings(id: Long)
+
+    @Insert
+    suspend fun insertOpenings(o: List<Opening>)
+
+    @Query("DELETE FROM jars")
+    suspend fun clearJars()
+
+    @Query("DELETE FROM openings")
+    suspend fun clearOpenings()
 }
 
 @Database(entities = [Jar::class, Opening::class], version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)])

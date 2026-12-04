@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.3.0] - 2026-12-04
+
+### Added
+- **Lingvale**: the lodgers move into the village, into the Nook. Lingvale sees who lives in the room and how full they are, how many jars were caught each day, and the last week's jars by their kind and whom they fed; the words on a jar, its sound and its photo stay here. It can also move the whole pantry, with the sounds and photos, to another phone.
+
+<!-- tg
+Жильцы Ютят переезжают в деревню Lingvale: там у них Светёлка.
+-->
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

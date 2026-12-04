@@ -35,9 +35,13 @@
 
 The window shows the real time of day and the real weather of your town (Open-Meteo, with MET Norway as a fallback). Snow, storms and night make rare jars.
 
+The lodgers also live in the [Lingvale](https://github.com/bigdevwhale/lingvale) village, in the Nook.
+
 ## Privacy
 
 Everything stays on the phone: sounds and photos live in the app's own folder and never leave it. The only network requests are the weather and the town search, and they carry only coordinates or the town's name.
+
+**Lingvale** is our own app, a village where the pets of all our apps live together. If you install it, Nooklings answers it – and only it, checked by its signature – with the lodgers and how full they are, how many jars were caught each day, and the last week's jars by their kind (never their words, sounds or photos). Lingvale can also ask for a copy of the whole pantry to move to another phone, and load one back only after you confirm it in Lingvale. All of this happens between the two apps on your phone; nothing goes over the network.
 
 ## Building
 
