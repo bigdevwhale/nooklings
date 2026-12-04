@@ -23,7 +23,7 @@ object C {
     val paper = Color(0xFFF4ECDA)
     val paperD = Color(0xFFE2D6BC)
     val note = Color(0xFFFFF6E0)
-    val muted = Color(0xFF7E86B0)
+    val muted = Color(0xFF8A86A0)
     val brass = Color(0xFFF2C14E)
     val brassL = Color(0xFFFFF0A8)
     val brassD = Color(0xFFB07E1C)
@@ -34,23 +34,28 @@ object C {
     fun of(rgb: Int) = Color(0xFF000000 or (rgb.toLong() and 0xFFFFFF))
 }
 
-/** m6x11 by Daniel Linssen with Cyrillic by Natto Games (free with attribution): one family, sizes set the hierarchy. */
-val Pixel = FontFamily(Font(R.font.m6x11, FontWeight.Normal))
+/** Lora by Cyreal (SIL OFL): a calm book serif for everything but the jar labels. */
+val Book = FontFamily(
+    Font(R.font.lora_regular, FontWeight.Normal), Font(R.font.lora_medium, FontWeight.Medium),
+    Font(R.font.lora_semibold, FontWeight.SemiBold), Font(R.font.lora_bold, FontWeight.Bold),
+    Font(R.font.lora_italic, FontWeight.Normal, androidx.compose.ui.text.font.FontStyle.Italic),
+)
 
-/** Marck Script by Denis Masharov (SIL OFL): the handwriting on jar labels. */
+/** Marck Script by Denis Masharov (SIL OFL): the handwriting on jar labels and notes. */
 val Hand = FontFamily(Font(R.font.marck_script, FontWeight.Normal))
 
 object T {
-    val Display = TextStyle(fontFamily = Pixel, fontSize = 32.sp, lineHeight = 31.sp, color = C.ink)
-    val Title = TextStyle(fontFamily = Pixel, fontSize = 27.sp, lineHeight = 27.sp, color = C.ink)
-    val Heading = TextStyle(fontFamily = Pixel, fontSize = 23.sp, lineHeight = 24.sp, color = C.ink)
-    val Body = TextStyle(fontFamily = Pixel, fontSize = 20.sp, lineHeight = 21.sp, color = C.ink)
-    val Say = TextStyle(fontFamily = Pixel, fontSize = 18.sp, lineHeight = 20.sp, color = C.ink)
-    val Small = TextStyle(fontFamily = Pixel, fontSize = 16.sp, lineHeight = 17.sp, color = C.muted)
-    val Button = TextStyle(fontFamily = Pixel, fontSize = 20.sp, lineHeight = 20.sp)
-    val Number = TextStyle(fontFamily = Pixel, fontSize = 48.sp, lineHeight = 46.sp, color = C.brass)
-    val Label = TextStyle(fontFamily = Hand, fontSize = 26.sp, lineHeight = 27.sp, color = C.ink)
-    val LabelSmall = TextStyle(fontFamily = Hand, fontSize = 18.sp, lineHeight = 19.sp, color = C.paper)
+    val Display = TextStyle(fontFamily = Book, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 30.sp, color = C.ink)
+    val Title = TextStyle(fontFamily = Book, fontWeight = FontWeight.SemiBold, fontSize = 21.sp, lineHeight = 26.sp, color = C.ink)
+    val Heading = TextStyle(fontFamily = Book, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 23.sp, color = C.ink)
+    val Body = TextStyle(fontFamily = Book, fontSize = 16.sp, lineHeight = 22.sp, color = C.ink)
+    val Say = TextStyle(fontFamily = Book, fontSize = 16.sp, lineHeight = 22.sp, color = C.ink)
+    val Small = TextStyle(fontFamily = Book, fontSize = 13.sp, lineHeight = 17.sp, color = C.muted)
+    val Button = TextStyle(fontFamily = Book, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 20.sp)
+    val Number = TextStyle(fontFamily = Book, fontWeight = FontWeight.Medium, fontSize = 44.sp, lineHeight = 48.sp, color = C.brass)
+    val Label = TextStyle(fontFamily = Hand, fontSize = 26.sp, lineHeight = 29.sp, color = C.ink)
+    val LabelSmall = TextStyle(fontFamily = Hand, fontSize = 18.sp, lineHeight = 20.sp, color = C.paper)
+    val Note = TextStyle(fontFamily = Hand, fontSize = 22.sp, lineHeight = 27.sp, color = C.ink)
 }
 
 @Composable

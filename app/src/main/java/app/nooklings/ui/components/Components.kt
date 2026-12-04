@@ -41,6 +41,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.TileMode
+import app.nooklings.ui.art.pic
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -60,48 +72,45 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.nooklings.R
-import app.nooklings.ui.art.Buf
-import app.nooklings.ui.art.toBitmap
 import app.nooklings.ui.theme.C
 import app.nooklings.ui.theme.T
 import kotlin.math.roundToInt
 
-/** One "UI pixel": outlines, bevels and notched corners come in multiples of it. */
-val PX: Dp = 2.dp
+/** A rounded paper or wood plate with a soft rim and a soft shadow under it. */
+fun Modifier.plate(fill: Color, radius: Dp = 14.dp, rim: Color = Color(0x33000000), shadow: Boolean = true, pressed: Boolean = false): Modifier = drawBehind {
+    val r = CornerRadius(radius.toPx())
+    if (shadow && !pressed) drawRoundRect(Color(0x40000000), Offset(0f, 2.dp.toPx()), size, r)
+    drawRoundRect(fill, cornerRadius = r)
+    drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .14f), Color.Transparent, Color.Black.copy(alpha = .06f))), cornerRadius = r)
+    drawRoundRect(rim, cornerRadius = r, style = Stroke(1.dp.toPx()))
+}
 
-/** A pixel box: an ink outline with notched corners, a fill, a light bevel on top and a darker lip below. */
-fun Modifier.pixelBox(fill: Color, outline: Color = C.ink, bevel: Color? = Color.White.copy(alpha = .4f), lip: Color? = Color(0x300C0E20), pressed: Boolean = false): Modifier = drawBehind {
-    val p = PX.toPx()
-    val w = size.width
-    val h = size.height
-    drawRect(outline, Offset(p, 0f), Size(w - 2 * p, h))
-    drawRect(outline, Offset(0f, p), Size(w, h - 2 * p))
-    drawRect(fill, Offset(2 * p, p), Size(w - 4 * p, h - 2 * p))
-    drawRect(fill, Offset(p, 2 * p), Size(w - 2 * p, h - 4 * p))
-    if (!pressed) {
-        bevel?.let { drawRect(it, Offset(2 * p, p), Size(w - 4 * p, p)) }
-        lip?.let { drawRect(it, Offset(2 * p, h - 3 * p), Size(w - 4 * p, 2 * p)) }
+/** The painted boards behind every screen, tiled and dimmed to the evening. */
+@Composable
+fun Modifier.planks(dark: Float = .45f): Modifier {
+    val img = pic(R.drawable.bg_planks)
+    val brush = remember(img) { ShaderBrush(ImageShader(img, TileMode.Repeated, TileMode.Repeated)) }
+    return drawBehind {
+        drawRect(C.wood)
+        drawRect(brush, alpha = .9f)
+        drawRect(C.night, alpha = dark)
     }
 }
 
-/** A speech frame: ink outside, a crimson line inside. */
+/** A note on paper: cream with a thin lingonberry line inside. */
 fun Modifier.sayBox(fill: Color = C.paper): Modifier = drawBehind {
-    val p = PX.toPx()
-    val w = size.width
-    val h = size.height
-    drawRect(C.ink, Offset(p, 0f), Size(w - 2 * p, h))
-    drawRect(C.ink, Offset(0f, p), Size(w, h - 2 * p))
-    drawRect(fill, Offset(p, p), Size(w - 2 * p, h - 2 * p))
-    drawRect(C.crim, Offset(2 * p, 2 * p), Size(w - 4 * p, h - 4 * p))
-    drawRect(fill, Offset(3 * p, 3 * p), Size(w - 6 * p, h - 6 * p))
+    val r = CornerRadius(14.dp.toPx())
+    drawRoundRect(Color(0x40000000), Offset(0f, 2.dp.toPx()), size, r)
+    drawRoundRect(fill, cornerRadius = r)
+    val i = 4.dp.toPx()
+    drawRoundRect(C.crim.copy(alpha = .55f), Offset(i, i), Size(size.width - 2 * i, size.height - 2 * i), CornerRadius(10.dp.toPx()), style = Stroke(1.dp.toPx()))
 }
 
 /** A dark wooden tray for slots and tiles. */
-fun Modifier.tray(edge: Color = C.ink): Modifier = drawBehind {
-    val p = PX.toPx()
-    drawRect(edge)
-    drawRect(C.woodD, Offset(p, p), Size(size.width - 2 * p, size.height - 2 * p))
-    drawRect(C.woodL, Offset(p, p), Size(size.width - 2 * p, p))
+fun Modifier.tray(edge: Color = Color(0x26FFFFFF)): Modifier = drawBehind {
+    val r = CornerRadius(16.dp.toPx())
+    drawRoundRect(C.woodD.copy(alpha = .86f), cornerRadius = r)
+    drawRoundRect(edge, cornerRadius = r, style = Stroke(1.dp.toPx()))
 }
 
 @Composable
@@ -109,7 +118,7 @@ fun Panel(modifier: Modifier = Modifier, fill: Color = C.paper, onClick: (() -> 
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     Column(
-        modifier.pixelBox(fill, pressed = pressed && onClick != null)
+        modifier.plate(fill, pressed = pressed && onClick != null)
             .then(if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = null, onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -128,28 +137,34 @@ fun Says(text: String, modifier: Modifier = Modifier, who: String? = null) {
 enum class Kind { BRASS, CRIM, PALE, WOOD }
 
 @Composable
-fun PixelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.BRASS, enabled: Boolean = true, small: Boolean = false) {
-    val (fill, ink, lip) = when (kind) {
-        Kind.BRASS -> Triple(C.brass, C.ink, C.brassD)
-        Kind.CRIM -> Triple(C.crim, C.paper, C.crimD)
-        Kind.PALE -> Triple(C.paper, C.ink, C.paperD)
-        Kind.WOOD -> Triple(C.woodL, C.paper, C.woodD)
+fun NookButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.BRASS, enabled: Boolean = true, small: Boolean = false, icon: Int? = null) {
+    val (fill, ink) = when (kind) {
+        Kind.BRASS -> C.brass to C.ink
+        Kind.CRIM -> C.crim to C.paper
+        Kind.PALE -> C.paper to C.ink
+        Kind.WOOD -> C.woodL to C.paper
     }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val a = if (enabled) 1f else .4f
-    Box(
+    val a = if (enabled) 1f else .45f
+    Row(
         modifier
-            .offset { IntOffset(0, if (pressed) PX.roundToPx() else 0) }
-            .pixelBox(fill.copy(alpha = a), C.ink, Color.White.copy(alpha = .35f * a), lip, pressed)
+            .graphicsLayer { val k = if (pressed) .97f else 1f; scaleX = k; scaleY = k; alpha = a }
+            .plate(fill, radius = if (small) 12.dp else 16.dp, pressed = pressed)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .heightIn(min = if (small) 36.dp else 46.dp)
-            .padding(horizontal = if (small) 10.dp else 14.dp, vertical = if (small) 6.dp else 10.dp),
-        contentAlignment = Alignment.Center,
+            .heightIn(min = if (small) 38.dp else 50.dp)
+            .padding(horizontal = if (small) 12.dp else 16.dp, vertical = if (small) 6.dp else 10.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = (if (small) T.Small else T.Button).copy(color = ink.copy(alpha = a)), textAlign = TextAlign.Center, maxLines = 1)
+        if (icon != null) { Icon(icon, if (small) 22.dp else 28.dp); Spacer(Modifier.width(8.dp)) }
+        Text(text, style = (if (small) T.Small.copy(fontWeight = FontWeight.SemiBold) else T.Button).copy(color = ink), textAlign = TextAlign.Center, maxLines = 1)
     }
 }
+
+/** A painted icon from the sheet. */
+@Composable
+fun Icon(id: Int, size: Dp = 28.dp, modifier: Modifier = Modifier) =
+    Image(pic(id), null, modifier.size(size), filterQuality = FilterQuality.High)
 
 /** A choice chip; [color] paints it as a genre plate when on. */
 @Composable
@@ -157,19 +172,19 @@ fun Chip(text: String, on: Boolean, onClick: () -> Unit, modifier: Modifier = Mo
     val fill = when { on -> color ?: C.brass; dark -> C.woodL; else -> C.paperD }
     val ink = when { on && color != null -> C.paper; on -> C.ink; dark -> C.paper; else -> C.ink }
     Text(text, style = T.Small.copy(color = ink), maxLines = 1,
-        modifier = modifier.pixelBox(fill, bevel = null, lip = null).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 7.dp))
+        modifier = modifier.plate(fill, radius = 18.dp, shadow = false).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp))
 }
 
 /** A small plate with a label. */
 @Composable
 fun Plate(text: String, color: Color, modifier: Modifier = Modifier) {
-    Text(text, style = T.Small.copy(color = C.paper), modifier = modifier.pixelBox(color, bevel = null, lip = null).padding(horizontal = 8.dp, vertical = 3.dp))
+    Text(text, style = T.Small.copy(color = C.paper), modifier = modifier.plate(color, radius = 10.dp, shadow = false).padding(horizontal = 8.dp, vertical = 3.dp))
 }
 
 /** A status pill on tiles. */
 @Composable
 fun Pill(text: String, fill: Color, ink: Color) {
-    Text(text, style = T.Small.copy(color = ink), modifier = Modifier.background(fill).padding(horizontal = 6.dp, vertical = 1.dp), maxLines = 1)
+    Text(text, style = T.Small.copy(color = ink), modifier = Modifier.plate(fill, radius = 8.dp, shadow = false).padding(horizontal = 6.dp, vertical = 1.dp), maxLines = 1)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -177,23 +192,13 @@ fun Pill(text: String, fill: Color, ink: Color) {
 fun Flow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) =
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
 
-/** A still pixel picture scaled with hard pixels, [scale] dp per art pixel. */
-@Composable
-fun BufImage(buf: Buf, modifier: Modifier = Modifier, scale: Dp = 2.dp, smooth: Boolean = false) {
-    val image = remember(buf) { buf.toBitmap().asImageBitmap() }
-    Canvas(modifier.size(scale * buf.w, scale * buf.h)) {
-        drawImage(image, srcOffset = IntOffset.Zero, srcSize = IntSize(buf.w, buf.h), dstOffset = IntOffset.Zero,
-            dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = if (smooth) FilterQuality.Medium else FilterQuality.None)
-    }
-}
-
-/** A plain pixel text field. */
+/** A text field on paper. */
 @Composable
 fun Field(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, style: TextStyle = T.Body, single: Boolean = true, onDone: (() -> Unit)? = null) {
-    BasicTextField(value, onChange, modifier.fillMaxWidth().pixelBox(C.paper), textStyle = style, singleLine = single, cursorBrush = SolidColor(C.ink),
+    BasicTextField(value, onChange, modifier.fillMaxWidth().plate(C.paper, shadow = false), textStyle = style, singleLine = single, minLines = if (single) 1 else 4, cursorBrush = SolidColor(C.ink),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = if (onDone != null) ImeAction.Search else ImeAction.Default),
         keyboardActions = KeyboardActions(onSearch = { onDone?.invoke() }),
-        decorationBox = { inner -> Box(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) { if (value.isEmpty()) Text(hint, style = style.copy(color = C.muted)); inner() } })
+        decorationBox = { inner -> Box(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) { if (value.isEmpty()) Text(hint, style = style.copy(color = C.muted)); inner() } })
 }
 
 /**
@@ -207,17 +212,18 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Color(0xB00A0C1C)).clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss).imePadding(), contentAlignment = Alignment.BottomCenter) {
         Column(
             Modifier.fillMaxWidth().widthIn(max = 560.dp).heightIn(max = 760.dp)
-                .drawBehind { drawRect(C.paper); drawRect(C.ink, size = Size(size.width, PX.toPx())); drawRect(C.brass, Offset(0f, PX.toPx()), Size(size.width, 2 * PX.toPx())) }
+                .drawBehind { val r = CornerRadius(24.dp.toPx()); drawRoundRect(C.paper, size = Size(size.width, size.height + r.x), cornerRadius = r) }
                 .clickable(remember { MutableInteractionSource() }, null) {}
                 .pointerInput(Unit) { var dy = 0f; detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy > 120) onDismiss() }) { _, d -> dy += d } }
                 .navigationBarsPadding(),
         ) {
             Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Box(Modifier.align(Alignment.TopCenter).width(48.dp).height(4.dp).background(C.paperD))
+                Box(Modifier.align(Alignment.TopCenter).width(44.dp).height(5.dp).plate(C.paperD, radius = 3.dp, rim = Color.Transparent, shadow = false))
                 Box(Modifier.align(Alignment.TopEnd).padding(end = 6.dp).size(40.dp).clickable(onClick = onDismiss).semantics { contentDescription = closeLabel }, contentAlignment = Alignment.Center) {
                     Canvas(Modifier.size(16.dp)) {
-                        val p = size.width / 8
-                        for (i in 0 until 8) { drawRect(C.muted, Offset(i * p, i * p), Size(p, p)); drawRect(C.muted, Offset((7 - i) * p, i * p), Size(p, p)) }
+                        val w = 2.dp.toPx()
+                        drawLine(C.muted, Offset.Zero, Offset(size.width, size.height), w, StrokeCap.Round)
+                        drawLine(C.muted, Offset(size.width, 0f), Offset(0f, size.height), w, StrokeCap.Round)
                     }
                 }
             }
@@ -230,15 +236,13 @@ fun Sheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().background(C.wood).clickable(remember { MutableInteractionSource() }, null) {}.imePadding()) {
-        Row(Modifier.fillMaxWidth().background(C.woodD).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().planks().clickable(remember { MutableInteractionSource() }, null) {}.imePadding()) {
+        Row(Modifier.fillMaxWidth().background(C.woodD.copy(alpha = .7f)).statusBarsPadding().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(20.dp)) {
-                    val p = size.width / 10
-                    for (i in 0 until 5) {
-                        drawRect(C.brass, Offset((1 + i) * p, (5 - i) * p - p / 2), Size(p * 2, p))
-                        drawRect(C.brass, Offset((1 + i) * p, (4 + i) * p + p / 2), Size(p * 2, p))
-                    }
+                    val w = 2.5.dp.toPx()
+                    drawLine(C.brass, Offset(size.width * .65f, size.height * .15f), Offset(size.width * .3f, size.height * .5f), w, StrokeCap.Round)
+                    drawLine(C.brass, Offset(size.width * .3f, size.height * .5f), Offset(size.width * .65f, size.height * .85f), w, StrokeCap.Round)
                 }
             }
             Spacer(Modifier.width(4.dp))
@@ -261,4 +265,3 @@ fun Section(text: String, note: String? = null, modifier: Modifier = Modifier) {
     }
 }
 
-fun Buf.toImage() = toBitmap().asImageBitmap()

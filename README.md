@@ -6,7 +6,7 @@
 
 ### Catch the cosy moments of your day into jars, and the little lodgers of your room will eat them
 
-*Rain on the umbrella, the kettle whistling, a lamp in the evening, a quiet minute: you don't plan cosiness from a list, you notice it. Catch it with the phone and it's rolled into a glowing jar on the pantry shelf. Six lodgers live in a pixel room and each eats its own kind of cosiness. On a hard day, open a jar and listen. Free, no ads, no account.*
+*Rain on the umbrella, the kettle whistling, a lamp in the evening, a quiet minute: you don't plan cosiness from a list, you notice it. Catch it with the phone and it's rolled into a glowing jar on the pantry shelf. Six lodgers live in a painted room and each eats its own kind of cosiness. On a hard day, open a jar and listen. Free, no ads, no account.*
 
 [![Android CI](https://github.com/bigdevwhale/nooklings/actions/workflows/android.yml/badge.svg)](https://github.com/bigdevwhale/nooklings/actions/workflows/android.yml)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3C9D50?logo=android&logoColor=white)
@@ -50,8 +50,8 @@ python tools/res.py                          # strings, English and Russian, fro
 python tools/icon.py                         # the launcher icon
 ```
 
-Kotlin, Jetpack Compose, Room, DataStore, WorkManager. All art is drawn in code into small pixel buffers.
+Kotlin, Jetpack Compose, Room, DataStore, WorkManager. The art is ink and watercolour, generated with the Codex image tool (`tools/gen_art.py`) and cut out by `tools/cut.py`; the sky, the fire, the glow of the jars and the light of the room are drawn in code on top.
 
 ## Credits
 
-Fonts: [m6x11](https://managore.itch.io/m6x11) by Daniel Linssen (Cyrillic by Natto Games) and [Marck Script](https://fonts.google.com/specimen/Marck+Script) by Denis Masharov (SIL OFL). Part of [StillCraft](https://bigdevwhale.github.io/stillcraft/).
+Fonts: [Lora](https://fonts.google.com/specimen/Lora) by Cyreal and [Marck Script](https://fonts.google.com/specimen/Marck+Script) by Denis Masharov (SIL OFL). Part of [StillCraft](https://bigdevwhale.github.io/stillcraft/).

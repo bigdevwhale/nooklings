@@ -34,7 +34,7 @@
     <string name="gen_raccoon">Енотика</string>
     <string name="home_cat">на печке</string>
     <string name="home_dormouse">в чайной чашке</string>
-    <string name="home_moth">на абажуре</string>
+    <string name="home_moth">у лампы</string>
     <string name="home_bullfinch">на подоконнике</string>
     <string name="home_hedgehog">в валенке</string>
     <string name="home_raccoon">в корзинке с клубками</string>
@@ -113,9 +113,9 @@
     <string name="say_stove">Печка горит жарче, когда кот сыт.</string>
     <string name="t_knock">Кто-то стучит в окно</string>
     <string name="t_dream">Сон сбылся</string>
-    <string name="t_dream_b">%1$s И вот — «%2$s».</string>
+    <string name="t_dream_b">%1$s И вот – «%2$s».</string>
     <string name="t_gift">Подарок</string>
-    <string name="t_gift_b">От %1$s — %2$s. Посмотри в комнате.</string>
+    <string name="t_gift_b">От %1$s – %2$s. Посмотри в комнате.</string>
     <string name="t_rare">Редкая банка</string>
     <string name="t_rare_b">Светится ярче остальных.</string>
     <string name="t_opened">Банка открыта</string>
@@ -130,6 +130,13 @@
     <string name="m_quiet_d">посидеть</string>
     <string name="m_walk">Шаги</string>
     <string name="m_walk_d">прогулка</string>
+    <string name="m_memo">На память</string>
+    <string name="m_memo_d">словами: сообщение, разговор, закат, дорога…</string>
+    <string name="c_memo_hint">Для того, что не поймать звуком или светом. Запиши пару слов – можно приложить скриншот или фото.</string>
+    <string name="c_memo_field">Что было? Например: «Аня написала, что скучает»</string>
+    <string name="c_memo_pic">Приложить скриншот или фото</string>
+    <string name="c_memo_pic_other">Другая картинка</string>
+    <string name="c_memo_next">Дальше</string>
     <string name="c_not_now">Не сейчас</string>
     <string name="c_listen">Слушаю…</string>
     <string name="c_listen_hint">Поднеси телефон к тому, что звучит.</string>
@@ -145,7 +152,7 @@
     <string name="c_walk_few">Пока мало. Пройдись: после %1$d шагов прогулку можно закатать.</string>
     <string name="c_walk_none">В этом телефоне нет шагомера.</string>
     <string name="c_walk_perm">Разреши доступ к физической активности, чтобы считать шаги.</string>
-    <string name="c_walk_auto">Прогулки могут ловиться и сами — это в настройках.</string>
+    <string name="c_walk_auto">Прогулки могут ловиться и сами – это в настройках.</string>
     <string name="c_roll">Закатать</string>
     <string name="c_what">Что это было?</string>
     <string name="c_toss">Выбросить</string>
@@ -154,12 +161,12 @@
     <string name="j_feeds">Кормит: %1$s</string>
     <string name="j_someone_new">кого-то нового</string>
     <string name="j_rare">редкая</string>
-    <string name="j_inside_sound">Внутри — десять секунд настоящего звука.</string>
-    <string name="j_inside_light">Внутри — свет с твоего снимка.</string>
-    <string name="j_inside_quiet">Внутри — несколько минут тишины.</string>
+    <string name="j_inside_sound">Внутри – десять секунд настоящего звука.</string>
+    <string name="j_inside_light">Внутри – свет с твоего снимка.</string>
+    <string name="j_inside_quiet">Внутри – несколько минут тишины.</string>
     <string name="j_inside_walk">Шагов внутри: %1$d.</string>
     <string name="j_inside_jam">Варенье из двух банок.</string>
-    <string name="j_inside_other">Внутри — то, что тогда было вокруг.</string>
+    <string name="j_inside_other">Внутри – то, что тогда было вокруг.</string>
     <string name="j_open">Открыть банку</string>
     <string name="j_opened_today">Сегодня уже открывали</string>
     <string name="j_delete">Выбросить</string>
@@ -179,14 +186,14 @@
     <string name="set_window">Окно</string>
     <string name="place_now">За окном: %1$s</string>
     <string name="place_none">Город не выбран: солнце идёт по часовому поясу, погода всегда ясная.</string>
-    <string name="place_hint">В окне — настоящие рассвет и погода этого города, а каждая банка помнит погоду, в которую её поймали. В сервис погоды уходят только координаты.</string>
+    <string name="place_hint">В окне – настоящие рассвет и погода этого города, а каждая банка помнит погоду, в которую её поймали. В сервис погоды уходят только координаты.</string>
     <string name="place_search">город</string>
     <string name="place_fail">Поиск города не отвечает. Проверь связь.</string>
     <string name="place_off">Забыть город</string>
     <string name="set_wx_live">настоящая погода</string>
     <string name="set_wx_fair">всегда ясно</string>
     <string name="set_walks">Прогулки</string>
-    <string name="set_walks_hint">Шагомер может ловить прогулки сам: %1$d шагов за три часа — и банка на полке.</string>
+    <string name="set_walks_hint">Шагомер может ловить прогулки сам: %1$d шагов за три часа – и банка на полке.</string>
     <string name="set_walks_on">ловить сами</string>
     <string name="set_walks_off">только вручную</string>
     <string name="set_lang">Язык</string>
@@ -194,7 +201,7 @@
     <string name="lang_ru">Русский</string>
     <string name="lang_en">English</string>
     <string name="community">StillCraft</string>
-    <string name="community_text">Ютята — одно из приложений StillCraft. Расскажи, что сломалось или чего не хватает.</string>
+    <string name="community_text">Ютята – одно из приложений StillCraft. Расскажи, что сломалось или чего не хватает.</string>
     <string name="community_bug">Сообщить об ошибке</string>
     <string name="community_bug_sub">откроется бот в Телеграме</string>
     <string name="community_idea">Предложить идею</string>
@@ -204,13 +211,23 @@
     <string name="community_chat">Чат StillCraft</string>
     <string name="community_chat_sub">люди, которые пользуются этими приложениями</string>
     <string name="about">О приложении</string>
-    <string name="about_text">Ютята %1$s. Всё хранится на телефоне: звуки и снимки никуда не уходят. Интернет нужен только для погоды. Шрифты: m6x11 Даниэля Линссена и Marck Script Дениса Машарова.</string>
+    <string name="about_text">Ютята %1$s. Всё хранится на телефоне: звуки и снимки никуда не уходят. Интернет нужен только для погоды. Шрифты: Lora (Cyreal) и Marck Script Дениса Машарова.</string>
     <string name="source">Исходный код</string>
     <string name="ob_1">Привет. Мы ютята. Живём в твоей комнате и питаемся уютом.</string>
-    <string name="ob_1b">У каждого свой вкус: кот ест тепло и чай, соня — тишину, моль — новое, снегирь — голоса, ёжик — погоду и прогулки, енотик — то, что сделано руками. Пока здесь живут только кот и соня. Остальные придут, когда учуют своё.</string>
+    <string name="ob_1b">У каждого свой вкус: кот ест тепло и чай, соня – тишину, моль – новое, снегирь – голоса, ёжик – погоду и прогулки, енотик – то, что сделано руками. Пока здесь живут только кот и соня. Остальные придут, когда учуют своё.</string>
     <string name="ob_2">Ничего особенного делать не нужно. Просто замечай, когда хорошо.</string>
-    <string name="ob_2b">Дождь по зонту, чайник, лампа вечером, тихая минута — поймай это телефоном. Момент закатается в банку и встанет на полку, а мы съедим его запах. Банки остаются: в трудный день открой любую и послушай.</string>
+    <string name="ob_2b">Дождь по зонту, чайник, лампа вечером, тихая минута – поймай это телефоном. Момент закатается в банку и встанет на полку, а мы съедим его запах. Банки остаются: в трудный день открой любую и послушай.</string>
     <string name="ob_3">И ещё окно. Какой город за ним?</string>
-    <string name="ob_3b">Тогда в окне будут настоящие рассвет, закат и погода этого города. Можно пропустить — солнце пойдёт по часовому поясу.</string>
+    <string name="ob_3b">Тогда в окне будут настоящие рассвет, закат и погода этого города. Можно пропустить – солнце пойдёт по часовому поясу.</string>
     <string name="ob_start">В комнату</string>
+    <string-array name="memo_ideas">
+        <item>Тёплое сообщение</item>
+        <item>Добрый разговор</item>
+        <item>Красивый закат</item>
+        <item>Приятная дорога</item>
+        <item>Хороший фильм</item>
+        <item>Вкусный запах</item>
+        <item>Обо мне позаботились</item>
+        <item>Маленькая удача</item>
+    </string-array>
 </resources>

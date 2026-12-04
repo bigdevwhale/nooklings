@@ -41,7 +41,12 @@ import app.nooklings.data.Settings
 import app.nooklings.domain.Pet
 import app.nooklings.ru
 import app.nooklings.ui.catching.CatchFlow
-import app.nooklings.ui.components.pixelBox
+import app.nooklings.ui.components.plate
+import app.nooklings.ui.components.planks
+import app.nooklings.ui.components.Icon
+import app.nooklings.ui.art.Pics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.font.FontWeight
 import app.nooklings.ui.lodgers.LodgersScreen
 import app.nooklings.ui.onboarding.Onboarding
 import app.nooklings.ui.pantry.PantryScreen
@@ -97,7 +102,7 @@ fun NookRoot(s: Settings, clock: Long? = null, tab0: Tab = Tab.ROOM, overlay0: O
     LaunchedEffect(landed?.stamp) { landed?.let { if (System.nanoTime() - it.stamp < 60_000_000_000L) { delay(1000); announce(ctx, bus, it) } } }
 
     CompositionLocalProvider(LocalBus provides bus) {
-        Box(Modifier.fillMaxSize().background(C.wood)) {
+        Box(Modifier.fillMaxSize().planks()) {
             Column(Modifier.fillMaxSize()) {
                 Header(h) { overlay = Overlay.Settings }
                 Box(Modifier.weight(1f)) {
@@ -139,25 +144,21 @@ private fun Header(h: Home, onSettings: () -> Unit) {
         }
         Text(parts.joinToString(" · "), style = T.Small.copy(color = C.paperD), modifier = Modifier.weight(1f), maxLines = 2)
         val label = stringResource(R.string.settings)
-        Box(Modifier.size(36.dp).background(C.woodD).clickable(onClick = onSettings).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(18.dp)) {
-                val p = size.width / 9
-                fun r(x: Int, y: Int, w: Int = 1, hh: Int = 1) = drawRect(C.brass, Offset(x * p, y * p), Size(w * p, hh * p))
-                r(1, 1, 7, 7); for ((x, y) in listOf(3 to 0, 5 to 0, 0 to 3, 0 to 5, 8 to 3, 8 to 5, 3 to 8, 5 to 8)) r(x, y)
-                drawRect(C.woodD, Offset(3 * p, 3 * p), Size(3 * p, 3 * p))
-                for ((x, y) in listOf(1 to 1, 7 to 1, 1 to 7, 7 to 7)) drawRect(C.woodD, Offset(x * p, y * p), Size(p, p))
-            }
+        Box(Modifier.size(44.dp).clickable(onClick = onSettings).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+            Icon(Pics.IC_SETTINGS, 32.dp)
         }
     }
 }
 
 @Composable
 private fun TabBar(tab: Tab, onTab: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(C.woodD).navigationBarsPadding().padding(vertical = 6.dp)) {
-        for ((t, l) in listOf(Tab.ROOM to R.string.tab_room, Tab.PANTRY to R.string.tab_pantry, Tab.LODGERS to R.string.tab_lodgers)) {
+    Row(Modifier.fillMaxWidth().background(C.woodD.copy(alpha = .92f)).navigationBarsPadding().padding(vertical = 4.dp)) {
+        for ((t, l, ic) in listOf(Triple(Tab.ROOM, R.string.tab_room, Pics.IC_ROOM), Triple(Tab.PANTRY, R.string.tab_pantry, Pics.IC_PANTRY), Triple(Tab.LODGERS, R.string.tab_lodgers, Pics.IC_LODGERS))) {
             val on = t == tab
-            Text((if (on) "▸" else "") + stringResource(l), style = T.Button.copy(color = if (on) C.brass else C.muted), textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f).clickable { onTab(t) }.padding(vertical = 8.dp), maxLines = 1)
+            Column(Modifier.weight(1f).clickable { onTab(t) }.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(ic, 34.dp, Modifier.alpha(if (on) 1f else .55f))
+                Text(stringResource(l), style = T.Small.copy(color = if (on) C.brass else C.muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), maxLines = 1)
+            }
         }
     }
 }
@@ -168,7 +169,7 @@ private fun Notes(modifier: Modifier) {
     val bus = LocalBus.current
     val n = bus.notes.firstOrNull() ?: return
     LaunchedEffect(n) { delay(3600); bus.notes.remove(n) }
-    Column(modifier.statusBarsPadding().padding(top = 56.dp, start = 14.dp, end = 14.dp).fillMaxWidth().pixelBox(C.paper)
+    Column(modifier.statusBarsPadding().padding(top = 60.dp, start = 14.dp, end = 14.dp).fillMaxWidth().plate(C.paper)
         .clickable { bus.notes.remove(n) }.padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(n.title, style = T.Body.copy(color = C.crim))
         Text(n.body, style = T.Say)

@@ -22,8 +22,11 @@ enum class Tag(val color: Int, val pet: Pet) {
     HANDS(0x9A7AD0, Pet.RACCOON),
 }
 
-/** How a moment was caught: ten seconds of sound, a photo of light, minutes of quiet, a walk, or two jars cooked into jam. */
-enum class Catch { SOUND, LIGHT, QUIET, WALK, BREW }
+/**
+ * How a moment was caught: ten seconds of sound, a photo of light, minutes of quiet, a walk, two jars cooked into jam,
+ * or a few words kept on paper (with a screenshot or a photo, if you like) for what none of the others can hold.
+ */
+enum class Catch { SOUND, LIGHT, QUIET, WALK, BREW, MEMO }
 
 /** A lodger's dream: a riddle about a kind of cosiness. Bringing that kind makes it come true. */
 data class Dream(val pet: Pet, val tag: Tag, val ru: String, val en: String) {

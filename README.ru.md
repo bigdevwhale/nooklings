@@ -6,7 +6,7 @@
 
 ### Собирай уютные минуты дня в банки — ими кормятся маленькие жильцы твоей комнаты
 
-*Дождь по зонту, свисток чайника, лампа вечером, тихая минута. Уют не нужно планировать по списку, его нужно замечать. Поймай момент телефоном, и он закатается в светящуюся банку на полке кладовки. В пиксельной комнате живут шестеро жильцов, и у каждого свой вкус. В трудный день открой банку и послушай. Бесплатно, без рекламы и аккаунта.*
+*Дождь по зонту, свисток чайника, лампа вечером, тихая минута. Уют не нужно планировать по списку, его нужно замечать. Поймай момент телефоном, и он закатается в светящуюся банку на полке кладовки. В нарисованной комнате живут шестеро жильцов, и у каждого свой вкус. В трудный день открой банку и послушай. Бесплатно, без рекламы и аккаунта.*
 
 [![Android CI](https://github.com/bigdevwhale/nooklings/actions/workflows/android.yml/badge.svg)](https://github.com/bigdevwhale/nooklings/actions/workflows/android.yml)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3C9D50?logo=android&logoColor=white)
@@ -62,8 +62,8 @@ python tools/res.py                          # строки на двух язы
 python tools/icon.py                         # иконка
 ```
 
-Kotlin, Jetpack Compose, Room, DataStore, WorkManager. Весь арт рисуется кодом в маленькие пиксельные буферы.
+Kotlin, Jetpack Compose, Room, DataStore, WorkManager. Картинки – тушь и акварель, нарисованы инструментом Codex (`tools/gen_art.py`) и вырезаны `tools/cut.py`; небо, огонь, свет банок и освещение комнаты рисуются кодом поверх.
 
 ## Благодарности
 
-Шрифты: [m6x11](https://managore.itch.io/m6x11) Даниэля Линссена (кириллица Natto Games) и [Marck Script](https://fonts.google.com/specimen/Marck+Script) Дениса Машарова (SIL OFL). Часть [StillCraft](https://bigdevwhale.github.io/stillcraft/).
+Шрифты: [Lora](https://fonts.google.com/specimen/Lora) (Cyreal) и [Marck Script](https://fonts.google.com/specimen/Marck+Script) Дениса Машарова (SIL OFL). Часть [StillCraft](https://bigdevwhale.github.io/stillcraft/).

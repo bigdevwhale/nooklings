@@ -1,5 +1,6 @@
 package app.nooklings.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -30,6 +31,8 @@ data class Jar(
     val sound: String? = null,
     val steps: Int = 0,
     val rare: Boolean = false,
+    /** The words of a moment kept on paper ([Catch.MEMO]). */
+    @ColumnInfo(defaultValue = "") val note: String = "",
 ) {
     val tags: List<Tag> get() = listOfNotNull(tag, tag2).distinct()
     val tint: Int get() = if (color != 0) color else tag.color

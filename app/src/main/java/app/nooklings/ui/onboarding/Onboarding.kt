@@ -29,15 +29,15 @@ import app.nooklings.R
 import app.nooklings.container
 import app.nooklings.domain.Pet
 import app.nooklings.domain.Tag
-import app.nooklings.ui.art.Art
-import app.nooklings.ui.art.JarArt
 import app.nooklings.ui.art.JarLook
-import app.nooklings.ui.art.PetArt
-import app.nooklings.ui.art.PetPose
+import app.nooklings.ui.art.JarPic
+import app.nooklings.ui.art.PetPic
+import app.nooklings.ui.art.Pics
+import androidx.compose.foundation.layout.height
 import app.nooklings.ui.art.rememberTick
-import app.nooklings.ui.components.BufImage
+import app.nooklings.ui.components.planks
 import app.nooklings.ui.components.Kind
-import app.nooklings.ui.components.PixelButton
+import app.nooklings.ui.components.NookButton
 import app.nooklings.ui.components.Says
 import app.nooklings.ui.settings.PlacePicker
 import app.nooklings.ui.theme.C
@@ -50,14 +50,14 @@ fun Onboarding() {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var town by rememberSaveable { mutableStateOf<String?>(null) }
     val tick = rememberTick()
-    Column(Modifier.fillMaxSize().background(C.wood).imePadding()) {
+    Column(Modifier.fillMaxSize().planks().imePadding()) {
         Text(stringResource(R.string.app_title), style = T.Display.copy(color = C.brass), modifier = Modifier.statusBarsPadding().padding(16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
                 when (page) {
-                    0 -> for (p in Pet.entries) BufImage(PetArt.draw(p, PetPose(f = PetArt.idle(tick * Art.FRAME_MS / 1000.0, p.ordinal * 7), blink = (tick * Art.FRAME_MS + p.ordinal * 630) % 3600 < 180, fed = true)), scale = 2.dp)
-                    1 -> for (t in listOf(Tag.SKY, Tag.TEA, Tag.WARM, Tag.QUIET, Tag.PEOPLE)) BufImage(JarArt.draw(JarLook(t.color, t)), scale = 5.dp)
-                    else -> BufImage(PetArt.draw(Pet.BULLFINCH, PetPose(f = PetArt.idle(tick * Art.FRAME_MS / 1000.0, 3), fed = true)), scale = 4.dp)
+                    0 -> for (p in Pet.entries) PetPic(p, Modifier.weight(1f).padding(horizontal = 2.dp), frame = if ((tick / 50 + p.ordinal * 3) % 9 == 0) Pics.LOOK else Pics.AWAKE)
+                    1 -> for (t in listOf(Tag.SKY, Tag.TEA, Tag.WARM, Tag.QUIET, Tag.PEOPLE)) JarPic(JarLook(t.color, t, memo = t == Tag.PEOPLE), Modifier.weight(1f).padding(horizontal = 4.dp))
+                    else -> PetPic(Pet.BULLFINCH, Modifier.height(150.dp), frame = Pics.HAPPY)
                 }
             }
             when (page) {
@@ -72,9 +72,9 @@ fun Onboarding() {
             }
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (page > 0) PixelButton(stringResource(R.string.back), { page-- }, kind = Kind.PALE)
+            if (page > 0) NookButton(stringResource(R.string.back), { page-- }, kind = Kind.PALE)
             Box(Modifier.weight(1f))
-            PixelButton(stringResource(when { page == 2 && town == null -> R.string.skip; page == 2 -> R.string.ob_start; else -> R.string.next }), {
+            NookButton(stringResource(when { page == 2 && town == null -> R.string.skip; page == 2 -> R.string.ob_start; else -> R.string.next }), {
                 if (page < 2) page++ else c.write { settings.update { it.copy(onboarded = true, started = System.currentTimeMillis()) } }
             }, kind = if (page == 2) Kind.CRIM else Kind.BRASS)
         }

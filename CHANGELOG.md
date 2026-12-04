@@ -6,6 +6,21 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.2.0] - 2026-12-04
+
+### Added
+- **Keep in words** (#1, #2, #3): a fifth way to catch a moment, for what sound, light, quiet or steps can't hold – a kind message, a good talk, a sunset from a tram, a pleasant ride. Pick an idea or write your own words (a screenshot or a photo can go in too), then say what it was as usual. The jar holds a rolled note; opening it shows the words in handwriting and the picture.
+
+### Changed
+- **A new look, painted instead of pixels.** The room, the six lodgers in six poses each, the jars, the gifts, the furniture, the icons, the shelves, the portrait frames and the app icon are ink and watercolour now. The day and the evening are two paintings of the same room; the sky with the real weather, the fire, the glow of the jars and the lamplight are drawn smoothly on top.
+- A book typeface (Lora) instead of the pixel font, rounded paper buttons and notes, painted boards behind every screen. The pantry is jars standing on shelves; the lodgers hang as portraits in gilt frames.
+
+<!-- tg
+Ютята перерисованы: вместо пикселей – тушь и акварель. Комната днём и вечером, жильцы, банки, подарки, полки и портреты в рамах.
+Новый способ поймать уют – «На память»: пара слов о тёплом сообщении, разговоре, закате или дороге, можно со скриншотом или фото.
+В такой банке лежит свёрнутая записка – откроешь и прочтёшь.
+-->
+
 ## [1.1.0] - 2026-11-11
 
 ### Changed

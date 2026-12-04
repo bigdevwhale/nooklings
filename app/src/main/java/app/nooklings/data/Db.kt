@@ -2,6 +2,7 @@ package app.nooklings.data
 
 import android.content.Context
 import androidx.room.Dao
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Delete
 import androidx.room.Insert
@@ -50,7 +51,7 @@ interface JarDao {
     suspend fun forgetOpenings(id: Long)
 }
 
-@Database(entities = [Jar::class, Opening::class], version = 1, exportSchema = true)
+@Database(entities = [Jar::class, Opening::class], version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class NookDb : RoomDatabase() {
     abstract fun jars(): JarDao
 

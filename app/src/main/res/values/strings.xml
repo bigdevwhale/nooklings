@@ -34,7 +34,7 @@
     <string name="gen_raccoon">the raccoon</string>
     <string name="home_cat">on the stove</string>
     <string name="home_dormouse">in a teacup</string>
-    <string name="home_moth">on the lampshade</string>
+    <string name="home_moth">by the lamp</string>
     <string name="home_bullfinch">on the windowsill</string>
     <string name="home_hedgehog">in a felt boot</string>
     <string name="home_raccoon">in the yarn basket</string>
@@ -130,6 +130,13 @@
     <string name="m_quiet_d">sit still</string>
     <string name="m_walk">Steps</string>
     <string name="m_walk_d">a walk</string>
+    <string name="m_memo">Keep in words</string>
+    <string name="m_memo_d">a message, a talk, a sunset, a ride…</string>
+    <string name="c_memo_hint">For what sound or light cannot catch. Write a few words – a screenshot or a photo can go in too.</string>
+    <string name="c_memo_field">What happened? E.g. “Anya wrote that she misses me”</string>
+    <string name="c_memo_pic">Add a screenshot or a photo</string>
+    <string name="c_memo_pic_other">Another picture</string>
+    <string name="c_memo_next">Next</string>
     <string name="c_not_now">Not now</string>
     <string name="c_listen">Listening…</string>
     <string name="c_listen_hint">Hold the phone close to what\'s making the sound.</string>
@@ -204,7 +211,7 @@
     <string name="community_chat">StillCraft chat</string>
     <string name="community_chat_sub">people who use these apps</string>
     <string name="about">About</string>
-    <string name="about_text">Nooklings %1$s. Everything stays on the phone: sounds and photos never leave it. The internet is only for the weather. Fonts: m6x11 by Daniel Linssen, Marck Script by Denis Masharov.</string>
+    <string name="about_text">Nooklings %1$s. Everything stays on the phone: sounds and photos never leave it. The internet is only for the weather. Fonts: Lora by Cyreal, Marck Script by Denis Masharov.</string>
     <string name="source">Source code</string>
     <string name="ob_1">Hi. We\'re the nooklings. We live in your room and eat cosiness.</string>
     <string name="ob_1b">Each of us eats our own kind: the cat warmth and tea, the dormouse quiet, the moth something new, the bullfinch voices, the hedgehog weather and walks, the raccoon things made by hand. For now only the cat and the dormouse live here. The rest will come when they smell their kind.</string>
@@ -213,4 +220,14 @@
     <string name="ob_3">And the window. Which town is outside?</string>
     <string name="ob_3b">Then the window shows that town\'s real sunrise, sunset and weather. You can skip it: the sun will follow your time zone.</string>
     <string name="ob_start">Into the room</string>
+    <string-array name="memo_ideas">
+        <item>A kind message</item>
+        <item>A good talk</item>
+        <item>A lovely sunset</item>
+        <item>A pleasant ride</item>
+        <item>A good film</item>
+        <item>A lovely smell</item>
+        <item>Someone took care of me</item>
+        <item>A bit of luck</item>
+    </string-array>
 </resources>

@@ -40,7 +40,7 @@ import app.nooklings.ui.components.Flow
 import app.nooklings.ui.components.Kind
 import app.nooklings.ui.components.Page
 import app.nooklings.ui.components.Panel
-import app.nooklings.ui.components.PixelButton
+import app.nooklings.ui.components.NookButton
 import app.nooklings.ui.components.Section
 import app.nooklings.ui.theme.C
 import app.nooklings.ui.theme.T
@@ -77,7 +77,7 @@ fun PlacePicker(onPicked: (Place) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Field(q, { q = it }, stringResource(R.string.place_search), Modifier.weight(1f), onDone = ::go)
-            PixelButton(stringResource(R.string.search), ::go, small = true)
+            NookButton(stringResource(R.string.search), ::go, small = true)
         }
         if (failed) Text(stringResource(R.string.place_fail), style = T.Small.copy(color = C.crimL))
         for (p in results) Panel(Modifier.fillMaxWidth(), onClick = { results = emptyList(); q = p.name; focus.clearFocus(); onPicked(p) }) {
@@ -102,7 +102,7 @@ fun SettingsPage(s: Settings, nav: Nav) {
             Chip(stringResource(R.string.set_wx_live), s.liveWeather, { c.write { settings.update { it.copy(liveWeather = true) }; refreshWeather(force = true) } }, dark = true)
             Chip(stringResource(R.string.set_wx_fair), !s.liveWeather, { c.write { settings.update { it.copy(liveWeather = false) } } }, dark = true)
         }
-        if (s.place != null) PixelButton(stringResource(R.string.place_off), { c.write { settings.update { it.copy(place = null, outside = null) } } }, Modifier.fillMaxWidth(), kind = Kind.PALE, small = true)
+        if (s.place != null) NookButton(stringResource(R.string.place_off), { c.write { settings.update { it.copy(place = null, outside = null) } } }, Modifier.fillMaxWidth(), kind = Kind.PALE, small = true)
 
         Section(stringResource(R.string.set_walks))
         Text(stringResource(if (Steps.available(ctx)) R.string.set_walks_hint else R.string.c_walk_none, Steps.MIN_WALK), style = T.Small.copy(color = C.paperD))
@@ -136,6 +136,6 @@ fun SettingsPage(s: Settings, nav: Nav) {
 
         Section(stringResource(R.string.about))
         Text(stringResource(R.string.about_text, BuildConfig.VERSION_NAME), style = T.Small.copy(color = C.paperD))
-        PixelButton(stringResource(R.string.source), { open("https://github.com/bigdevwhale/nooklings") }, kind = Kind.WOOD, small = true)
+        NookButton(stringResource(R.string.source), { open("https://github.com/bigdevwhale/nooklings") }, kind = Kind.WOOD, small = true)
     }
 }

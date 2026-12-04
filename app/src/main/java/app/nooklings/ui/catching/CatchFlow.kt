@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -64,16 +65,30 @@ import app.nooklings.ui.Names
 import app.nooklings.ui.Nav
 import app.nooklings.ui.Plural
 import app.nooklings.ui.art.Art
-import app.nooklings.ui.art.JarArt
-import app.nooklings.ui.art.PetArt
-import app.nooklings.ui.art.PetPose
+import app.nooklings.ui.art.JarPic
+import app.nooklings.ui.art.PetPic
+import app.nooklings.ui.art.Pics
+import app.nooklings.ui.components.Icon
+import app.nooklings.ui.components.planks
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import app.nooklings.ui.components.Chip
+import app.nooklings.ui.components.Flow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import app.nooklings.ui.art.look
 import app.nooklings.ui.art.rememberTick
-import app.nooklings.ui.components.BufImage
 import app.nooklings.ui.components.Field
 import app.nooklings.ui.components.Kind
-import app.nooklings.ui.components.PixelButton
-import app.nooklings.ui.components.pixelBox
+import app.nooklings.ui.components.NookButton
+import app.nooklings.ui.components.plate
 import app.nooklings.ui.theme.C
 import app.nooklings.ui.theme.T
 import kotlinx.coroutines.delay
@@ -81,8 +96,9 @@ import kotlinx.coroutines.isActive
 import java.io.File
 import java.util.UUID
 
-/** What was caught before it's named: a recording, a photo's light, a walk's steps. */
-private data class Cap(val kind: Catch, val sound: String? = null, val photo: String? = null, val color: Int = 0, val steps: Int = 0)
+/** What was caught before it's named: a recording, a photo's light, a walk's steps, or words on paper (with a picture, maybe). */
+private data class Cap(val kind: Catch, val sound: String? = null, val photo: String? = null, val color: Int = 0, val steps: Int = 0,
+                       val note: String = "", val label: String = "")
 
 private sealed class Step {
     data object Pick : Step()
@@ -90,6 +106,7 @@ private sealed class Step {
     data object Quiet : Step()
     data object Light : Step()
     data object Walk : Step()
+    data object Memo : Step()
     data class Name(val cap: Cap) : Step()
     data class Seal(val cap: Cap, val tag: Tag) : Step()
 }
@@ -105,7 +122,7 @@ fun CatchFlow(h: Home, nav: Nav, toRoom: () -> Unit) {
     val close = nav::close
     BackHandler { if (step == Step.Pick) close() else step = Step.Pick }
     Column(
-        Modifier.fillMaxSize().background(C.woodD).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().navigationBarsPadding().imePadding()
+        Modifier.fillMaxSize().planks(.55f).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().navigationBarsPadding().imePadding()
             .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -115,6 +132,7 @@ fun CatchFlow(h: Home, nav: Nav, toRoom: () -> Unit) {
             Step.Quiet -> QuietStep({ step = Step.Seal(Cap(Catch.QUIET), Tag.QUIET) }) { step = Step.Pick }
             Step.Light -> LightStep({ step = Step.Name(it) }) { step = Step.Pick }
             Step.Walk -> WalkStep({ step = Step.Seal(it, Tag.WALK) }) { step = Step.Pick }
+            Step.Memo -> MemoStep({ step = Step.Name(it) }) { step = Step.Pick }
             is Step.Name -> NameStep(h, s.cap, { step = Step.Seal(s.cap, it) }) { s.cap.sound?.let { Files.sound(ctx, it).delete() }; s.cap.photo?.let { Files.photo(ctx, it).delete() }; step = Step.Pick }
             is Step.Seal -> SealStep(s.cap, s.tag) { close(); toRoom() }
         }
@@ -130,16 +148,34 @@ private fun Heading(title: String, sub: String? = null) {
 @Composable
 private fun Pick(onMode: (Step) -> Unit, close: () -> Unit) {
     Heading(stringResource(R.string.c_title), stringResource(R.string.c_sub))
-    for (row in listOf(listOf(Triple(Step.Sound, R.string.m_sound, R.string.m_sound_d), Triple(Step.Light, R.string.m_light, R.string.m_light_d)),
-        listOf(Triple(Step.Quiet, R.string.m_quiet, R.string.m_quiet_d), Triple(Step.Walk, R.string.m_walk, R.string.m_walk_d)))) {
-        Row(Modifier.fillMaxWidth().widthIn(max = 360.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((s, t, d) in row) Column(Modifier.weight(1f).pixelBox(C.brass).clickable { onMode(s) }.padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(t), style = T.Title)
-                Text(stringResource(d), style = T.Small.copy(color = C.brassD))
-            }
+    val modes = listOf(
+        Mode(Step.Sound, R.string.m_sound, R.string.m_sound_d, Pics.IC_SOUND), Mode(Step.Light, R.string.m_light, R.string.m_light_d, Pics.IC_LIGHT),
+        Mode(Step.Quiet, R.string.m_quiet, R.string.m_quiet_d, Pics.IC_QUIET), Mode(Step.Walk, R.string.m_walk, R.string.m_walk_d, Pics.IC_WALK),
+    )
+    for (row in modes.chunked(2)) {
+        Row(Modifier.fillMaxWidth().widthIn(max = 380.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (m in row) ModeTile(m, Modifier.weight(1f)) { onMode(m.step) }
         }
     }
-    PixelButton(stringResource(R.string.c_not_now), close, kind = Kind.PALE, small = true)
+    // for what none of the four can hold: a kind message, a talk, a sunset seen from a tram
+    ModeTile(Mode(Step.Memo, R.string.m_memo, R.string.m_memo_d, Pics.IC_MEMO), Modifier.fillMaxWidth().widthIn(max = 380.dp), wide = true) { onMode(Step.Memo) }
+    NookButton(stringResource(R.string.c_not_now), close, kind = Kind.PALE, small = true)
+}
+
+private class Mode(val step: Step, val title: Int, val sub: Int, val icon: Int)
+
+@Composable
+private fun ModeTile(m: Mode, modifier: Modifier, wide: Boolean = false, onClick: () -> Unit) {
+    if (wide) Row(modifier.plate(C.paper).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Icon(m.icon, 46.dp)
+        Column { Text(stringResource(m.title), style = T.Heading); Text(stringResource(m.sub), style = T.Small.copy(color = C.brassD)) }
+    }
+    else Column(modifier.plate(C.paper).clickable(onClick = onClick).padding(vertical = 14.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(m.icon, 52.dp)
+        Text(stringResource(m.title), style = T.Heading, modifier = Modifier.padding(top = 6.dp))
+        Text(stringResource(m.sub), style = T.Small.copy(color = C.brassD))
+    }
 }
 
 /** Asks for a permission once on entry; [ok] tells whether it's granted. */
@@ -202,7 +238,7 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
             Text(stringResource(R.string.c_listen_hint), style = T.Body.copy(color = C.paperD), textAlign = TextAlign.Center)
         }
     }
-    PixelButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+    NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
 }
 
 @Composable
@@ -231,7 +267,7 @@ private fun QuietStep(done: () -> Unit, back: () -> Unit) {
     }
     val tick = rememberTick()
     Heading(stringResource(R.string.c_hush))
-    BufImage(PetArt.draw(Pet.DORMOUSE, PetPose(f = PetArt.idle(tick * Art.FRAME_MS / 1000.0, 1), sleep = true)), scale = 6.dp)
+    PetPic(Pet.DORMOUSE, Modifier.height(130.dp).graphicsLayer { val k = 1f + .015f * kotlin.math.sin(tick * Art.FRAME_MS / 600f); scaleY = k; transformOrigin = TransformOrigin(.5f, 1f) }, frame = Pics.SLEEP)
     if (granted == false) Text(stringResource(R.string.c_mic_denied), style = T.Body.copy(color = C.paperD), textAlign = TextAlign.Center)
     else {
         val left = (need - got).toInt().coerceAtLeast(0)
@@ -239,7 +275,7 @@ private fun QuietStep(done: () -> Unit, back: () -> Unit) {
         Text(if (loud) stringResource(R.string.c_hush_loud) else stringResource(R.string.c_hush_hint, if (need >= 60) Plural.minutes(need / 60, ctx.ru) else Plural.seconds(need, ctx.ru)),
             style = T.Body.copy(color = if (loud) C.crimL else C.paperD), textAlign = TextAlign.Center)
     }
-    PixelButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+    NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
 }
 
 @Composable
@@ -254,13 +290,13 @@ private fun LightStep(done: (Cap) -> Unit, back: () -> Unit) {
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> if (uri != null) took(Files.savePhoto(ctx, uri)) }
     Heading(stringResource(R.string.m_light), stringResource(R.string.c_light_hint))
-    PixelButton(stringResource(R.string.c_shoot), {
+    NookButton(stringResource(R.string.c_shoot), {
         val f = File(File(ctx.cacheDir, "shots").apply { mkdirs() }, UUID.randomUUID().toString() + ".jpg")
         pending = f
         runCatching { camera.launch(FileProvider.getUriForFile(ctx, ctx.packageName + ".shots", f)) }.onFailure { pending = null }
     }, kind = Kind.BRASS)
-    PixelButton(stringResource(R.string.c_pick), { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, kind = Kind.WOOD, small = true)
-    PixelButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+    NookButton(stringResource(R.string.c_pick), { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, kind = Kind.WOOD, small = true)
+    NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
 }
 
 @Composable
@@ -289,7 +325,7 @@ private fun WalkStep(done: (Cap) -> Unit, back: () -> Unit) {
         steps != null -> {
             Text(stringResource(R.string.c_walk_n), style = T.Body.copy(color = C.paperD))
             Text("%,d".format(steps), style = T.Number)
-            if (steps!! >= Steps.MIN_MANUAL) PixelButton(stringResource(R.string.c_roll), {
+            if (steps!! >= Steps.MIN_MANUAL) NookButton(stringResource(R.string.c_roll), {
                 c.write { settings.update { it.copy(stepBase = total ?: it.stepBase, stepBaseAt = System.currentTimeMillis()) } }
                 done(Cap(Catch.WALK, steps = steps!!.toInt()))
             }, kind = Kind.CRIM)
@@ -297,19 +333,52 @@ private fun WalkStep(done: (Cap) -> Unit, back: () -> Unit) {
             Text(stringResource(R.string.c_walk_auto), style = T.Small.copy(color = C.paperD), textAlign = TextAlign.Center)
         }
     }
-    PixelButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+    NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+}
+
+/**
+ * A moment kept on paper (#1–#3): a few words for what sound, light, quiet or steps can't hold – a kind message, a good
+ * talk, a sunset from a tram. A screenshot or a photo can go in with it.
+ */
+@Composable
+private fun MemoStep(done: (Cap) -> Unit, back: () -> Unit) {
+    val ctx = LocalContext.current
+    var text by remember { mutableStateOf("") }
+    var label by remember { mutableStateOf("") }
+    var photo by remember { mutableStateOf<String?>(null) }
+    val preview = remember(photo) { photo?.let { Files.preview(ctx, it, 700)?.asImageBitmap() } }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) { photo?.let { Files.photo(ctx, it).delete() }; photo = Files.savePhoto(ctx, uri) }
+    }
+    Heading(stringResource(R.string.m_memo), stringResource(R.string.c_memo_hint))
+    val ideas = ctx.resources.getStringArray(R.array.memo_ideas)
+    Flow(Modifier.widthIn(max = 380.dp)) {
+        for (i in ideas) Chip(i, label == i, { label = if (label == i) "" else i })
+    }
+    Field(text, { text = it.take(600) }, stringResource(R.string.c_memo_field), Modifier.widthIn(max = 380.dp), style = T.Note, single = false)
+    if (preview != null) Box(Modifier.widthIn(max = 380.dp)) {
+        Image(preview, null, Modifier.fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit)
+    }
+    NookButton(stringResource(if (photo == null) R.string.c_memo_pic else R.string.c_memo_pic_other),
+        { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, kind = Kind.WOOD, small = true, icon = Pics.IC_GALLERY)
+    NookButton(stringResource(R.string.c_memo_next), {
+        val words = text.trim()
+        done(Cap(Catch.MEMO, photo = photo, color = photo?.let { Files.lightOf(ctx, it) } ?: 0, note = words,
+            label = label.ifBlank { words.lineSequence().first().take(28).trimEnd() }))
+    }, Modifier.fillMaxWidth().widthIn(max = 380.dp), Kind.CRIM, enabled = text.isNotBlank() || label.isNotBlank() || photo != null)
+    NookButton(stringResource(R.string.cancel), { photo?.let { Files.photo(ctx, it).delete() }; back() }, kind = Kind.PALE, small = true)
 }
 
 @Composable
 private fun NameStep(h: Home, cap: Cap, pick: (Tag) -> Unit, back: () -> Unit) {
-    val tags = Tag.entries.filter { it != Tag.QUIET && (cap.kind == Catch.SOUND || it != Tag.WALK) }
+    val tags = Tag.entries.filter { it != Tag.QUIET && (cap.kind == Catch.SOUND || cap.kind == Catch.MEMO || it != Tag.WALK) }
     Heading(stringResource(R.string.c_what))
-    for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth().widthIn(max = 380.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth().widthIn(max = 380.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (t in row) {
             val warm = cap.kind == Catch.LIGHT && t == Tag.WARM
-            Row(Modifier.weight(1f).pixelBox(if (warm) C.crim else C.brass).clickable { pick(t) }.padding(horizontal = 8.dp, vertical = 8.dp),
+            Row(Modifier.weight(1f).fillMaxHeight().plate(if (warm) C.crim else C.paper).clickable { pick(t) }.padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                BufImage(PetArt.portrait(t.pet, dark = t.pet !in h.lodgers), scale = 1.dp)
+                PetPic(t.pet, Modifier.size(40.dp), dark = t.pet !in h.lodgers)
                 Column {
                     Text(stringResource(Names.tag(t)), style = T.Body.copy(color = if (warm) C.paper else C.ink))
                     Text(stringResource(Names.tagHint(t)), style = T.Small.copy(color = if (warm) C.paperD else C.brassD))
@@ -318,7 +387,7 @@ private fun NameStep(h: Home, cap: Cap, pick: (Tag) -> Unit, back: () -> Unit) {
         }
         if (row.size == 1) Box(Modifier.weight(1f))
     }
-    PixelButton(stringResource(R.string.c_toss), back, kind = Kind.PALE, small = true)
+    NookButton(stringResource(R.string.c_toss), back, kind = Kind.PALE, small = true)
 }
 
 @Composable
@@ -328,9 +397,10 @@ private fun SealStep(cap: Cap, tag: Tag, done: () -> Unit) {
     var draft by remember { mutableStateOf<Jar?>(null) }
     var label by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
-        val j = c.draft(tag, cap.kind, ctx.getString(Names.label(tag))).copy(sound = cap.sound, photo = cap.photo, color = cap.color, steps = cap.steps)
+        val j = c.draft(tag, cap.kind, cap.label.ifBlank { ctx.getString(Names.label(tag)) })
+            .copy(sound = cap.sound, photo = cap.photo, color = cap.color, steps = cap.steps, note = cap.note)
         val first = c.firstSnow(j)
-        draft = if (first) j.copy(label = ctx.getString(R.string.label_first_snow), rare = true) else j
+        draft = if (first) j.copy(label = if (cap.label.isBlank()) ctx.getString(R.string.label_first_snow) else j.label, rare = true) else j
         label = draft!!.label
     }
     val tick = rememberTick()
@@ -339,11 +409,11 @@ private fun SealStep(cap: Cap, tag: Tag, done: () -> Unit) {
     val j = draft ?: return
     val k = if (start < 0) 0 else tick - start
     Heading(stringResource(R.string.c_seal))
-    BufImage(JarArt.draw(j.look(), 0, fill = (k * Art.FRAME_MS / 720f).coerceAtMost(1f), lid = k * Art.FRAME_MS > 900), scale = 9.dp)
+    JarPic(j.look(), Modifier.width(120.dp), fill = (k * Art.FRAME_MS / 720f).coerceAtMost(1f), lid = k * Art.FRAME_MS > 900)
     Field(label, { label = it.take(40) }, stringResource(Names.label(tag)), Modifier.widthIn(max = 320.dp), style = T.Label)
     Text(listOfNotNull(j.wx?.let { stringResource(Names.wx(it)) }, j.temp?.let { (if (it > 0) "+" else "") + it + "°" }, j.place.takeIf { it.isNotBlank() }).joinToString(" · "),
         style = T.Small.copy(color = C.paperD))
-    PixelButton(stringResource(R.string.c_shelf), {
+    NookButton(stringResource(R.string.c_shelf), {
         val final = j.copy(label = label.trim().ifEmpty { j.label })
         c.write { roll(final) }
         done()

@@ -1,6 +1,10 @@
 package app.nooklings.ui.room
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,6 +13,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +41,8 @@ import app.nooklings.ui.Names
 import app.nooklings.ui.Nav
 import app.nooklings.ui.Plural
 import app.nooklings.ui.art.Art
-import app.nooklings.ui.art.PixelCanvas
+import app.nooklings.ui.art.roomPics
+import app.nooklings.ui.art.PetPic
 import app.nooklings.ui.art.RoomFx
 import app.nooklings.ui.art.RoomModel
 import app.nooklings.ui.art.RoomScene
@@ -41,10 +50,10 @@ import app.nooklings.ui.art.ShelfJar
 import app.nooklings.ui.art.Spot
 import app.nooklings.ui.art.look
 import app.nooklings.ui.art.rememberTick
+import app.nooklings.ui.art.Pics
 import app.nooklings.ui.components.Kind
-import app.nooklings.ui.components.PixelButton
+import app.nooklings.ui.components.NookButton
 import app.nooklings.ui.components.sayBox
-import app.nooklings.ui.components.tray
 import app.nooklings.ui.theme.C
 import app.nooklings.ui.theme.T
 
@@ -75,37 +84,40 @@ fun RoomScreen(h: Home, nav: Nav) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            val artH = ((maxHeight - 6.dp) / (maxWidth - 6.dp) * RoomScene.W).toInt().coerceIn(RoomScene.BASE_H, RoomScene.MAX_H)
-            val scene = remember(model, artH) { RoomScene(model, artH) }
-            Box(Modifier.tray().padding(3.dp)) {
-                PixelCanvas(RoomScene.W, artH, Modifier.pointerInput(scene) {
-                    detectTapGestures { o ->
-                        when (val s = scene.hit(o.x / size.width * RoomScene.W.toDouble(), o.y / size.height * artH.toDouble())) {
-                            is Spot.Lodger -> nav.lodger(s.pet)
-                            is Spot.Jar -> nav.jar(s.id)
-                            Spot.Pantry -> bus.say(ctx.getString(R.string.say_pantry, Plural.jars(h.jars.size, h.ru)))
-                            Spot.Stove -> bus.say(ctx.getString(R.string.say_stove))
-                            null -> Unit
+            val pics = roomPics()
+            val scene = remember(model, pics) { RoomScene(model, pics) }
+            Canvas(
+                Modifier.aspectRatio(RoomScene.ASPECT, matchHeightConstraintsFirst = maxWidth / maxHeight > RoomScene.ASPECT)
+                    .clip(RoundedCornerShape(18.dp))
+                    .pointerInput(scene) {
+                        detectTapGestures { o ->
+                            when (val s = scene.hit(o.x / size.width, o.y / size.height)) {
+                                is Spot.Lodger -> nav.lodger(s.pet)
+                                is Spot.Jar -> nav.jar(s.id)
+                                Spot.Pantry -> bus.say(ctx.getString(R.string.say_pantry, Plural.jars(h.jars.size, h.ru)))
+                                Spot.Stove -> bus.say(ctx.getString(R.string.say_stove))
+                                null -> Unit
+                            }
                         }
-                    }
-                }, fitHeight = true) { b, tk ->
-                    val t = tk * S_PER_TICK
-                    val la = (tk - landTick) * S_PER_TICK
-                    val out = landed?.takeIf { la in 0.0..6.0 }
-                    val fly = if (out != null) (la / .9).coerceAtMost(1.0) else 1.0
-                    val fed = if (out != null && la > .9) out.fed.map { it to la - .9 } else emptyList()
-                    val fade = if (out != null) out.arrived.associateWith { ((la - .9) / 1.5).coerceIn(0.0, 1.0).toFloat() } else emptyMap()
-                    scene.draw(b, t, RoomFx(
-                        pile = pile, flare = (tk - openTick) * S_PER_TICK in 0.0..20.0,
-                        flyId = out?.jar?.id, fly = fly, fade = fade, hearts = fed + fed.map { (p, a) -> p to a - .3 },
-                        landedAge = if (out != null) la - .9 else null,
-                        clock = h.now + (if (Art.still) 0L else tk * Art.FRAME_MS),
-                    ))
-                }
+                    },
+            ) {
+                val tk = tick
+                val t = tk * S_PER_TICK
+                val la = (tk - landTick) * S_PER_TICK
+                val out = landed?.takeIf { la in 0.0..6.0 }
+                val fly = if (out != null) (la / .9).coerceAtMost(1.0) else 1.0
+                val fed = if (out != null && la > .9) out.fed.map { it to la - .9 } else emptyList()
+                val fade = if (out != null) out.arrived.associateWith { ((la - .9) / 1.5).coerceIn(0.0, 1.0).toFloat() } else emptyMap()
+                scene.draw(this, t, RoomFx(
+                    pile = pile, flare = (tk - openTick) * S_PER_TICK in 0.0..20.0,
+                    flyId = out?.jar?.id, fly = fly, fade = fade, hearts = fed + fed.map { (p, a) -> p to a - .3 },
+                    landedAge = if (out != null) la - .9 else null,
+                    clock = h.now + (if (Art.still) 0L else tk * Art.FRAME_MS),
+                ))
             }
         }
         Bubble(h, pile, gathering) { p -> nav.lodger(p) }
-        PixelButton(stringResource(R.string.catch_cosy), nav::catch, Modifier.fillMaxWidth(), Kind.CRIM)
+        NookButton(stringResource(R.string.catch_cosy), nav::catch, Modifier.fillMaxWidth(), Kind.CRIM, icon = Pics.IC_PANTRY)
     }
 }
 
@@ -127,8 +139,12 @@ private fun Bubble(h: Home, pile: Boolean, gathering: Boolean, onPet: (Pet) -> U
             Triple(stringResource(Names.pet(l.pet)), stringResource(Names.say(l)), l.pet)
         }
     }
-    Column(Modifier.fillMaxWidth().sayBox().clickable(enabled = pet != null) { pet?.let(onPet) }.padding(horizontal = 14.dp, vertical = 9.dp)) {
-        who?.let { Text(it, style = T.Small.copy(color = C.crim)) }
-        Text(text, style = T.Say)
+    Row(Modifier.fillMaxWidth().sayBox().clickable(enabled = pet != null) { pet?.let(onPet) }.padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        if (pet != null) { PetPic(pet, Modifier.height(44.dp)); Spacer(Modifier.width(10.dp)) }
+        Column(Modifier.weight(1f)) {
+            who?.let { Text(it, style = T.Small.copy(color = C.crim)) }
+            Text(text, style = T.Say)
+        }
     }
 }

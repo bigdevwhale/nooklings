@@ -6,8 +6,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
-import app.nooklings.ui.art.Buf
-import app.nooklings.ui.art.mix
 import app.nooklings.ui.art.rgb
 import java.io.File
 import java.util.UUID
@@ -44,6 +42,16 @@ object Files {
 
     fun savePhoto(c: Context, uri: Uri): String? = runCatching { c.contentResolver.openInputStream(uri)?.use { it.readBytes() }?.let { savePhoto(c, it) } }.getOrNull()
 
+    /** The photo for looking at, about [max] pixels on its long side. */
+    fun preview(c: Context, name: String, max: Int = 1200): Bitmap? = runCatching {
+        val f = photo(c, name).path
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(f, o)
+        var k = 1
+        while (maxOf(o.outWidth, o.outHeight) / (k * 2) >= max) k *= 2
+        BitmapFactory.decodeFile(f, BitmapFactory.Options().apply { inSampleSize = k })
+    }.getOrNull()
+
     private fun small(c: Context, name: String, size: Int): Bitmap? = runCatching {
         val b = BitmapFactory.decodeFile(photo(c, name).path, BitmapFactory.Options().apply { inSampleSize = 8 }) ?: return null
         val side = minOf(b.width, b.height)
@@ -71,15 +79,4 @@ object Files {
         return rgb(sat(ar), sat(ag), sat(ab))
     }
 
-    /** The photo as a little picture in pixels, posterised to the room's palette. */
-    fun pixels(c: Context, name: String, size: Int = 32): Buf? {
-        val b = small(c, name, size) ?: return null
-        val out = Buf(size, size)
-        for (y in 0 until size) for (x in 0 until size) {
-            val p = b.getPixel(x, y)
-            fun q(v: Int) = (v / 36) * 36 + 18
-            out.p(x, y, mix(rgb(q((p shr 16) and 255), q((p shr 8) and 255), q(p and 255)), rgb(0x2A160E), .06f))
-        }
-        return out
-    }
 }

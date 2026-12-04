@@ -42,7 +42,7 @@ S = [
     ("gen_raccoon", "the raccoon", "Енотика"),
     ("home_cat", "on the stove", "на печке"),
     ("home_dormouse", "in a teacup", "в чайной чашке"),
-    ("home_moth", "on the lampshade", "на абажуре"),
+    ("home_moth", "by the lamp", "у лампы"),
     ("home_bullfinch", "on the windowsill", "на подоконнике"),
     ("home_hedgehog", "in a felt boot", "в валенке"),
     ("home_raccoon", "in the yarn basket", "в корзинке с клубками"),
@@ -125,9 +125,9 @@ S = [
     # notes
     ("t_knock", "Someone's knocking at the window", "Кто-то стучит в окно"),
     ("t_dream", "A dream came true", "Сон сбылся"),
-    ("t_dream_b", "%1$s And here it is: \u201c%2$s\u201d.", "%1$s И вот — «%2$s»."),
+    ("t_dream_b", "%1$s And here it is: \u201c%2$s\u201d.", "%1$s И вот – «%2$s»."),
     ("t_gift", "A gift", "Подарок"),
-    ("t_gift_b", "From %1$s: %2$s. Look around the room.", "От %1$s — %2$s. Посмотри в комнате."),
+    ("t_gift_b", "From %1$s: %2$s. Look around the room.", "От %1$s – %2$s. Посмотри в комнате."),
     ("t_rare", "A rare jar", "Редкая банка"),
     ("t_rare_b", "It glows brighter than the rest.", "Светится ярче остальных."),
     ("t_opened", "Jar opened", "Банка открыта"),
@@ -143,6 +143,13 @@ S = [
     ("m_quiet_d", "sit still", "посидеть"),
     ("m_walk", "Steps", "Шаги"),
     ("m_walk_d", "a walk", "прогулка"),
+    ("m_memo", "Keep in words", "На память"),
+    ("m_memo_d", "a message, a talk, a sunset, a ride…", "словами: сообщение, разговор, закат, дорога…"),
+    ("c_memo_hint", "For what sound or light cannot catch. Write a few words – a screenshot or a photo can go in too.", "Для того, что не поймать звуком или светом. Запиши пару слов – можно приложить скриншот или фото."),
+    ("c_memo_field", "What happened? E.g. “Anya wrote that she misses me”", "Что было? Например: «Аня написала, что скучает»"),
+    ("c_memo_pic", "Add a screenshot or a photo", "Приложить скриншот или фото"),
+    ("c_memo_pic_other", "Another picture", "Другая картинка"),
+    ("c_memo_next", "Next", "Дальше"),
     ("c_not_now", "Not now", "Не сейчас"),
     ("c_listen", "Listening…", "Слушаю…"),
     ("c_listen_hint", "Hold the phone close to what's making the sound.", "Поднеси телефон к тому, что звучит."),
@@ -158,7 +165,7 @@ S = [
     ("c_walk_few", "Not many yet. Go for a walk: after %1$d steps it can be rolled into a jar.", "Пока мало. Пройдись: после %1$d шагов прогулку можно закатать."),
     ("c_walk_none", "This phone has no step counter.", "В этом телефоне нет шагомера."),
     ("c_walk_perm", "Allow physical activity so the steps can be counted.", "Разреши доступ к физической активности, чтобы считать шаги."),
-    ("c_walk_auto", "Walks can also be caught on their own: see Settings.", "Прогулки могут ловиться и сами — это в настройках."),
+    ("c_walk_auto", "Walks can also be caught on their own: see Settings.", "Прогулки могут ловиться и сами – это в настройках."),
     ("c_roll", "Roll it up", "Закатать"),
     ("c_what", "What was it?", "Что это было?"),
     ("c_toss", "Let it go", "Выбросить"),
@@ -168,12 +175,12 @@ S = [
     ("j_feeds", "Feeds %1$s", "Кормит: %1$s"),
     ("j_someone_new", "someone new", "кого-то нового"),
     ("j_rare", "rare", "редкая"),
-    ("j_inside_sound", "Inside: ten seconds of real sound.", "Внутри — десять секунд настоящего звука."),
-    ("j_inside_light", "Inside: the light from your photo.", "Внутри — свет с твоего снимка."),
-    ("j_inside_quiet", "Inside: a few minutes of quiet.", "Внутри — несколько минут тишины."),
+    ("j_inside_sound", "Inside: ten seconds of real sound.", "Внутри – десять секунд настоящего звука."),
+    ("j_inside_light", "Inside: the light from your photo.", "Внутри – свет с твоего снимка."),
+    ("j_inside_quiet", "Inside: a few minutes of quiet.", "Внутри – несколько минут тишины."),
     ("j_inside_walk", "Steps inside: %1$d.", "Шагов внутри: %1$d."),
     ("j_inside_jam", "Jam cooked from two jars.", "Варенье из двух банок."),
-    ("j_inside_other", "Inside: whatever was around back then.", "Внутри — то, что тогда было вокруг."),
+    ("j_inside_other", "Inside: whatever was around back then.", "Внутри – то, что тогда было вокруг."),
     ("j_open", "Open the jar", "Открыть банку"),
     ("j_opened_today", "Already opened today", "Сегодня уже открывали"),
     ("j_delete", "Throw it away", "Выбросить"),
@@ -196,14 +203,14 @@ S = [
     ("set_window", "The window", "Окно"),
     ("place_now", "Outside: %1$s", "За окном: %1$s"),
     ("place_none", "No town yet: the sun follows the time zone and the sky is always clear.", "Город не выбран: солнце идёт по часовому поясу, погода всегда ясная."),
-    ("place_hint", "The window shows that town's real sunrise and weather, and every jar remembers the weather it was caught in. Only the coordinates go to the weather service.", "В окне — настоящие рассвет и погода этого города, а каждая банка помнит погоду, в которую её поймали. В сервис погоды уходят только координаты."),
+    ("place_hint", "The window shows that town's real sunrise and weather, and every jar remembers the weather it was caught in. Only the coordinates go to the weather service.", "В окне – настоящие рассвет и погода этого города, а каждая банка помнит погоду, в которую её поймали. В сервис погоды уходят только координаты."),
     ("place_search", "town", "город"),
     ("place_fail", "Couldn't reach the town search. Check the connection.", "Поиск города не отвечает. Проверь связь."),
     ("place_off", "Forget the town", "Забыть город"),
     ("set_wx_live", "real weather", "настоящая погода"),
     ("set_wx_fair", "always clear", "всегда ясно"),
     ("set_walks", "Walks", "Прогулки"),
-    ("set_walks_hint", "The step counter can catch walks on its own: %1$d steps within three hours, and a jar is on the shelf.", "Шагомер может ловить прогулки сам: %1$d шагов за три часа — и банка на полке."),
+    ("set_walks_hint", "The step counter can catch walks on its own: %1$d steps within three hours, and a jar is on the shelf.", "Шагомер может ловить прогулки сам: %1$d шагов за три часа – и банка на полке."),
     ("set_walks_on", "catch on their own", "ловить сами"),
     ("set_walks_off", "only by hand", "только вручную"),
     ("set_lang", "Language", "Язык"),
@@ -211,7 +218,7 @@ S = [
     ("lang_ru", "Русский", "Русский"),
     ("lang_en", "English", "English"),
     ("community", "StillCraft", "StillCraft"),
-    ("community_text", "Nooklings is one of the StillCraft apps. Tell us what's broken or what's missing.", "Ютята — одно из приложений StillCraft. Расскажи, что сломалось или чего не хватает."),
+    ("community_text", "Nooklings is one of the StillCraft apps. Tell us what's broken or what's missing.", "Ютята – одно из приложений StillCraft. Расскажи, что сломалось или чего не хватает."),
     ("community_bug", "Report a bug", "Сообщить об ошибке"),
     ("community_bug_sub", "opens the bot in Telegram", "откроется бот в Телеграме"),
     ("community_idea", "Suggest an idea", "Предложить идею"),
@@ -221,16 +228,22 @@ S = [
     ("community_chat", "StillCraft chat", "Чат StillCraft"),
     ("community_chat_sub", "people who use these apps", "люди, которые пользуются этими приложениями"),
     ("about", "About", "О приложении"),
-    ("about_text", "Nooklings %1$s. Everything stays on the phone: sounds and photos never leave it. The internet is only for the weather. Fonts: m6x11 by Daniel Linssen, Marck Script by Denis Masharov.", "Ютята %1$s. Всё хранится на телефоне: звуки и снимки никуда не уходят. Интернет нужен только для погоды. Шрифты: m6x11 Даниэля Линссена и Marck Script Дениса Машарова."),
+    ("about_text", "Nooklings %1$s. Everything stays on the phone: sounds and photos never leave it. The internet is only for the weather. Fonts: Lora by Cyreal, Marck Script by Denis Masharov.", "Ютята %1$s. Всё хранится на телефоне: звуки и снимки никуда не уходят. Интернет нужен только для погоды. Шрифты: Lora (Cyreal) и Marck Script Дениса Машарова."),
     ("source", "Source code", "Исходный код"),
     # onboarding
     ("ob_1", "Hi. We're the nooklings. We live in your room and eat cosiness.", "Привет. Мы ютята. Живём в твоей комнате и питаемся уютом."),
-    ("ob_1b", "Each of us eats our own kind: the cat warmth and tea, the dormouse quiet, the moth something new, the bullfinch voices, the hedgehog weather and walks, the raccoon things made by hand. For now only the cat and the dormouse live here. The rest will come when they smell their kind.", "У каждого свой вкус: кот ест тепло и чай, соня — тишину, моль — новое, снегирь — голоса, ёжик — погоду и прогулки, енотик — то, что сделано руками. Пока здесь живут только кот и соня. Остальные придут, когда учуют своё."),
+    ("ob_1b", "Each of us eats our own kind: the cat warmth and tea, the dormouse quiet, the moth something new, the bullfinch voices, the hedgehog weather and walks, the raccoon things made by hand. For now only the cat and the dormouse live here. The rest will come when they smell their kind.", "У каждого свой вкус: кот ест тепло и чай, соня – тишину, моль – новое, снегирь – голоса, ёжик – погоду и прогулки, енотик – то, что сделано руками. Пока здесь живут только кот и соня. Остальные придут, когда учуют своё."),
     ("ob_2", "You don't have to do anything special. Just notice when it's good.", "Ничего особенного делать не нужно. Просто замечай, когда хорошо."),
-    ("ob_2b", "Rain on the umbrella, the kettle, a lamp in the evening, a quiet minute: catch it with the phone. The moment is rolled into a jar and goes on the shelf, and we eat its smell. The jars stay: on a hard day, open one and listen.", "Дождь по зонту, чайник, лампа вечером, тихая минута — поймай это телефоном. Момент закатается в банку и встанет на полку, а мы съедим его запах. Банки остаются: в трудный день открой любую и послушай."),
+    ("ob_2b", "Rain on the umbrella, the kettle, a lamp in the evening, a quiet minute: catch it with the phone. The moment is rolled into a jar and goes on the shelf, and we eat its smell. The jars stay: on a hard day, open one and listen.", "Дождь по зонту, чайник, лампа вечером, тихая минута – поймай это телефоном. Момент закатается в банку и встанет на полку, а мы съедим его запах. Банки остаются: в трудный день открой любую и послушай."),
     ("ob_3", "And the window. Which town is outside?", "И ещё окно. Какой город за ним?"),
-    ("ob_3b", "Then the window shows that town's real sunrise, sunset and weather. You can skip it: the sun will follow your time zone.", "Тогда в окне будут настоящие рассвет, закат и погода этого города. Можно пропустить — солнце пойдёт по часовому поясу."),
+    ("ob_3b", "Then the window shows that town's real sunrise, sunset and weather. You can skip it: the sun will follow your time zone.", "Тогда в окне будут настоящие рассвет, закат и погода этого города. Можно пропустить – солнце пойдёт по часовому поясу."),
     ("ob_start", "Into the room", "В комнату"),
+]
+
+# lists: name, English items, Russian items
+A = [
+    ("memo_ideas", ["A kind message", "A good talk", "A lovely sunset", "A pleasant ride", "A good film", "A lovely smell", "Someone took care of me", "A bit of luck"],
+     ["Тёплое сообщение", "Добрый разговор", "Красивый закат", "Приятная дорога", "Хороший фильм", "Вкусный запах", "Обо мне позаботились", "Маленькая удача"]),
 ]
 
 
@@ -244,6 +257,10 @@ def write(lang):
     out = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- Generated by tools/res.py; edit the table there. -->", "<resources>"]
     for row in S:
         out.append(f'    <string name="{row[0]}">{esc(row[i])}</string>')
+    for row in A:
+        out.append(f'    <string-array name="{row[0]}">')
+        out += [f"        <item>{esc(x)}</item>" for x in row[i]]
+        out.append("    </string-array>")
     out.append("</resources>")
     d = RES / ("values" if lang == "en" else "values-ru")
     d.mkdir(parents=True, exist_ok=True)

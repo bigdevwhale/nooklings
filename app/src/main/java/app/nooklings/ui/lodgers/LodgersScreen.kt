@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -30,9 +29,18 @@ import app.nooklings.domain.Pet
 import app.nooklings.ui.Home
 import app.nooklings.ui.Names
 import app.nooklings.ui.Nav
-import app.nooklings.ui.art.PetArt
-import app.nooklings.ui.components.BufImage
-import app.nooklings.ui.components.tray
+import app.nooklings.ui.art.PetPic
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.GenericShape
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import app.nooklings.ui.theme.C
 import app.nooklings.ui.theme.T
 
@@ -50,27 +58,39 @@ fun LodgersScreen(h: Home, nav: Nav) {
         }
         items(Pet.entries) { p ->
             val l = h.lodgers[p]
-            val img = remember(p, l != null) { PetArt.portrait(p, dark = l == null) }
             val tags = p.eats.joinToString(", ") { t -> ctx.getString(Names.tag(t)).lowercase() }
             Column(
-                Modifier.fillMaxWidth().tray().then(if (l != null) Modifier.clickable { nav.lodger(p) } else Modifier).padding(horizontal = 6.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().then(if (l != null) Modifier.clickable { nav.lodger(p) } else Modifier).padding(horizontal = 4.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                // Every tile the same size: the picture in a fixed frame, two lines of text, the bar always there.
-                Box(Modifier.height(80.dp), contentAlignment = Alignment.BottomCenter) { BufImage(img, scale = 3.dp) }
+                Portrait(p, here = l != null, Modifier.fillMaxWidth(.82f))
                 Text(if (l != null) stringResource(Names.pet(p)) else "???", style = T.Heading.copy(color = C.paper), maxLines = 1)
                 Text(stringResource(if (l != null) R.string.l_eats else R.string.l_will, tags), style = T.Small.copy(color = C.paperD), textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
-                Bar(l?.food?.toFloat()?.div(100) ?: 0f, Modifier.alpha(if (l != null) 1f else 0f))
+                Bar(l?.food?.toFloat()?.div(100) ?: 0f, Modifier.fillMaxWidth(.7f).alpha(if (l != null) 1f else 0f))
             }
         }
     }
 }
 
-/** How full a lodger is, in brass. */
+private val Oval = GenericShape { size, _ -> addOval(Rect(Offset.Zero, size)) }
+
+/** A lodger in a gilt oval frame on the wall; one who hasn't come yet is a shadow. */
+@Composable
+fun Portrait(p: Pet, here: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.aspectRatio(512f / 604f), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth(.74f).fillMaxHeight(.8f).clip(Oval)
+            .background(Brush.radialGradient(listOf(Color(0xFFF6EBD2), Color(0xFFD9C29A)))), contentAlignment = Alignment.BottomCenter) {
+            PetPic(p, Modifier.fillMaxWidth(.82f).padding(bottom = 10.dp), dark = !here)
+        }
+        Image(painterResource(R.drawable.frame), null, Modifier.fillMaxSize())
+    }
+}
+
+/** How full a lodger is: a thin line of honey. */
 @Composable
 fun Bar(v: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(10.dp).background(C.ink).padding(2.dp)) {
-        Box(Modifier.fillMaxSize().background(C.wood))
-        Box(Modifier.fillMaxWidth(v.coerceIn(0f, 1f)).height(6.dp).background(C.brass))
+    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.ink.copy(alpha = .55f))) {
+        Box(Modifier.fillMaxWidth(v.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp))
+            .background(Brush.horizontalGradient(listOf(C.brassD, C.brass, C.brassL))))
     }
 }
