@@ -123,7 +123,7 @@
     <string name="c_title">Поймать уют</string>
     <string name="c_sub">Что хорошего вокруг прямо сейчас?</string>
     <string name="m_sound">Звук</string>
-    <string name="m_sound_d">10 секунд</string>
+    <string name="m_sound_d">10 секунд или рассказ</string>
     <string name="m_light">Свет</string>
     <string name="m_light_d">снимок</string>
     <string name="m_quiet">Тишина</string>
@@ -141,6 +141,10 @@
     <string name="c_listen">Слушаю…</string>
     <string name="c_listen_hint">Поднеси телефон к тому, что звучит.</string>
     <string name="c_mic_denied">Без микрофона звук не поймать. Разрешить его можно в настройках телефона.</string>
+    <string name="c_story">Рассказать историю подольше</string>
+    <string name="c_story_hint">Рассказывай – до трёх минут. Когда закончишь, нажми «Готово».</string>
+    <string name="c_story_done">Готово</string>
+    <string name="r_stop_sound">Остановить запись</string>
     <string name="c_mic_fail">Микрофон не включился. Попробуй ещё раз.</string>
     <string name="c_hush">Тсс…</string>
     <string name="c_hush_hint">Положи телефон и посиди %1$s. Слушается только громкость, ничего не записывается.</string>
@@ -170,6 +174,8 @@
     <string name="j_open">Открыть банку</string>
     <string name="j_opened_today">Сегодня уже открывали</string>
     <string name="j_delete">Выбросить</string>
+    <string name="j_inside_story">Внутри – рассказ на %1$s.</string>
+    <string name="j_rename_save">Сохранить надпись</string>
     <string name="j_delete_sure">Точно выбросить?</string>
     <string name="p_brew">Сварить варенье</string>
     <string name="p_brew_hint">Из двух банок получится новая.</string>

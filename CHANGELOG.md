@@ -6,6 +6,17 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.4.0] - 2026-12-18
+
+### Added
+- **Relabel a jar (#4).** The ✎ by a sealed jar's label writes it anew.
+- **A story told aloud (#4).** While a sound is being caught, «Tell a longer story» keeps recording up to three minutes, stopped with «Done»; the jar says how long the story is, and «Stop the recording» in the room hushes it while it plays.
+
+<!-- tg
+Надпись на закатанной банке теперь можно поменять
+В банку можно закатать рассказ голосом – до трёх минут, а в комнате его можно остановить
+-->
+
 ## [1.3.0] - 2026-12-04
 
 ### Added

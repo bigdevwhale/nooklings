@@ -205,6 +205,9 @@ private fun Wave(levels: List<Float>) {
     }
 }
 
+/** The longest story a jar holds. */
+private const val STORY_MS = 180_000L
+
 @Composable
 private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
     val ctx = LocalContext.current
@@ -214,6 +217,10 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
     val levels = remember { mutableStateListOf<Float>() }
     var left by remember { mutableIntStateOf(10) }
     var failed by remember { mutableStateOf(false) }
+    // ten seconds of the world, or a story told aloud, up to three minutes, stopped by hand (#4)
+    var story by remember { mutableStateOf(false) }
+    var enough by remember { mutableStateOf(false) }
+    var gone by remember { mutableIntStateOf(0) }
     val rec = remember { Recorder(ctx) }
     DisposableEffect(Unit) { onDispose { rec.cancel() } }
     // The key is read once: the permission may be granted while the first effect is still starting.
@@ -222,8 +229,9 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
         if (ok != true) return@LaunchedEffect
         if (!rec.start()) { failed = true; return@LaunchedEffect }
         val t0 = System.currentTimeMillis()
-        while (isActive && System.currentTimeMillis() - t0 < 10_000) {
-            levels += rec.level(); left = 10 - ((System.currentTimeMillis() - t0) / 1000).toInt(); delay(70)
+        while (isActive && !enough && System.currentTimeMillis() - t0 < (if (story) STORY_MS else 10_000L)) {
+            val ms = System.currentTimeMillis() - t0
+            levels += rec.level(); left = 10 - (ms / 1000).toInt(); gone = (ms / 1000).toInt(); delay(70)
         }
         val f = rec.stop()
         if (f == null) failed = true else done(Cap(Catch.SOUND, sound = f.name))
@@ -234,8 +242,15 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
         failed -> Text(stringResource(R.string.c_mic_fail), style = T.Body.copy(color = C.crimL), textAlign = TextAlign.Center)
         else -> {
             Wave(levels)
-            Text("$left", style = T.Number)
-            Text(stringResource(R.string.c_listen_hint), style = T.Body.copy(color = C.paperD), textAlign = TextAlign.Center)
+            if (story) {
+                Text("%d:%02d".format(gone / 60, gone % 60), style = T.Number)
+                Text(stringResource(R.string.c_story_hint), style = T.Body.copy(color = C.paperD), textAlign = TextAlign.Center)
+                NookButton(stringResource(R.string.c_story_done), { enough = true }, kind = Kind.CRIM)
+            } else {
+                Text("$left", style = T.Number)
+                Text(stringResource(R.string.c_listen_hint), style = T.Body.copy(color = C.paperD), textAlign = TextAlign.Center)
+                if (granted == true) NookButton(stringResource(R.string.c_story), { story = true }, small = true)
+            }
         }
     }
     NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)

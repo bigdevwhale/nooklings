@@ -34,6 +34,7 @@ import app.nooklings.ui.lodgers.Portrait
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -57,12 +58,28 @@ fun JarSheet(h: Home, j: Jar, nav: Nav, toRoom: () -> Unit) {
     val c = ctx.container
     val bus = LocalBus.current
     var sure by remember { mutableStateOf(false) }
+    // the label can be written anew after sealing (#4)
+    var naming by remember { mutableStateOf<String?>(null) }
+    // a story told aloud says how long it is (#4)
+    val secs = remember(j.sound) { j.sound?.let { Files.sound(ctx, it) }?.takeIf { it.exists() }?.let { f ->
+        runCatching { android.media.MediaMetadataRetriever().run { try { setDataSource(f.path); extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong()?.div(1000) } finally { release() } } }.getOrNull()
+    } ?: 0L }
     val photo = remember(j.photo) { j.photo?.let { Files.preview(ctx, it)?.asImageBitmap() } }
     Sheet(nav::close) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             JarPic(j.look(), Modifier.width(78.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(j.label, style = T.Label)
+                val n = naming
+                if (n == null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { naming = j.label }) {
+                    Text(j.label, style = T.Label, modifier = Modifier.weight(1f, fill = false))
+                    Text("  ✎", style = T.Small.copy(color = C.crim))
+                } else app.nooklings.ui.components.Field(n, { naming = it.take(40) }, j.label, style = T.Label, onDone = {
+                    c.write { rename(j, n) }; naming = null
+                })
+                if (naming != null) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(stringResource(R.string.j_rename_save), style = T.Small.copy(color = C.crim), modifier = Modifier.clickable { val l = naming ?: ""; c.write { rename(j, l) }; naming = null }.padding(vertical = 4.dp))
+                    Text(stringResource(R.string.cancel), style = T.Small, modifier = Modifier.clickable { naming = null }.padding(vertical = 4.dp))
+                }
                 Text(meta(h, j), style = T.Small)
                 val who = j.tags.map { it.pet }.distinct().joinToString(", ") { p ->
                     if (p in h.lodgers) ctx.getString(Names.acc(p)) else ctx.getString(R.string.j_someone_new)
@@ -74,6 +91,7 @@ fun JarSheet(h: Home, j: Jar, nav: Nav, toRoom: () -> Unit) {
         photo?.let { Image(it, null, Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit) }
         if (j.kind != Catch.MEMO) Text(when {
             j.kind == Catch.BREW -> stringResource(R.string.j_inside_jam)
+            j.sound != null && secs > 12 -> stringResource(R.string.j_inside_story, "%d:%02d".format(secs / 60, secs % 60))
             j.sound != null -> stringResource(R.string.j_inside_sound)
             j.kind == Catch.LIGHT -> stringResource(R.string.j_inside_light)
             j.kind == Catch.QUIET -> stringResource(R.string.j_inside_quiet)

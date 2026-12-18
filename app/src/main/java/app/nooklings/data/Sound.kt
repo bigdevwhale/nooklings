@@ -89,13 +89,15 @@ class Meter {
 object Player {
     private var media: MediaPlayer? = null
     private var track: AudioTrack? = null
+    /** A recording is playing; a long story can be stopped from the room (#4). */
+    val playing = androidx.compose.runtime.mutableStateOf(false)
 
     fun play(c: Context, j: Jar) {
         stop()
         val f = j.sound?.let { Files.sound(c, it) }?.takeIf { it.exists() }
         if (f != null) {
             media = runCatching { MediaPlayer().apply { setDataSource(f.path); prepare(); start(); setOnCompletionListener { stop() } } }.getOrNull()
-            if (media != null) return
+            if (media != null) { playing.value = true; return }
         }
         val pcm = Synth.render(j.tags, seed = (j.id % 1000).toInt())
         track = runCatching {
@@ -108,7 +110,7 @@ object Player {
     }
 
     fun stop() {
-        runCatching { media?.stop() }; runCatching { media?.release() }; media = null
+        runCatching { media?.stop() }; runCatching { media?.release() }; media = null; playing.value = false
         runCatching { track?.stop() }; runCatching { track?.release() }; track = null
     }
 }

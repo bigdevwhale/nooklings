@@ -117,6 +117,7 @@ fun RoomScreen(h: Home, nav: Nav) {
             }
         }
         Bubble(h, pile, gathering) { p -> nav.lodger(p) }
+        if (app.nooklings.data.Player.playing.value) NookButton(stringResource(R.string.r_stop_sound), { app.nooklings.data.Player.stop() }, Modifier.fillMaxWidth(), Kind.PALE, small = true)
         NookButton(stringResource(R.string.catch_cosy), nav::catch, Modifier.fillMaxWidth(), Kind.CRIM, icon = Pics.IC_PANTRY)
     }
 }

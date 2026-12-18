@@ -110,6 +110,12 @@ class AppContainer(context: Context) {
         opened.value = System.currentTimeMillis()
     }
 
+    /** A new name on the label of a jar already sealed (#4). */
+    suspend fun rename(j: Jar, label: String) {
+        val l = label.trim().take(40)
+        if (l.isNotEmpty() && l != j.label) jars.update(j.copy(label = l))
+    }
+
     suspend fun delete(j: Jar) {
         jars.forgetOpenings(j.id)
         jars.delete(j)
