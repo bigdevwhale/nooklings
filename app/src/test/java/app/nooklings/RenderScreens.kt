@@ -2,6 +2,12 @@ package app.nooklings
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import app.nooklings.bridge.VillageProvider
+import app.nooklings.data.Backup
+import app.nooklings.domain.Thing
+import app.nooklings.ui.Bus
+import app.nooklings.ui.copy.CopyStep
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
@@ -76,6 +82,28 @@ abstract class ScreensBase {
     @Test fun jar() = screen("5-jar", Tab.ROOM, Phase.DAY, Overlay.Jar(12))
     @Test fun lodger() = screen("6-lodger", Tab.ROOM, Phase.DAY, Overlay.Lodger(Pet.MOTH))
     @Test fun catching() = screen("7-catch", Tab.ROOM, overlay = Overlay.Catch)
+    @Test fun settings() = screen("8-settings", Tab.ROOM, overlay = Overlay.Settings)
+    @Test fun moved() {
+        val c = ApplicationProvider.getApplicationContext<NooklingsApp>().container
+        seed()
+        val s = runBlocking {
+            c.settings.update { it.copy(spots = mapOf(Thing.CUP to Thing.CUP.settle(.2f, .3f), Thing.BASKET to Thing.BASKET.settle(.2f, .72f), Thing.CANDLE to Thing.CANDLE.settle(.93f, .2f),
+                Thing.BOOT to Thing.BOOT.settle(.9f, .95f), Thing.GARLAND to Thing.GARLAND.settle(.6f, .5f), Thing.RUG to Thing.RUG.settle(.5f, .8f))) }
+            c.settings.now()
+        }
+        shot("9-moved") { NookRoot(s, at(Phase.DAY), Tab.ROOM) }
+    }
+    @Test fun moving() {
+        val s = seed()
+        shot("10-moving") { val bus = remember { Bus().apply { moving = true } }; NookRoot(s, at(Phase.EVENING), Tab.ROOM, bus0 = bus) }
+    }
+    @Test fun asking() {
+        val app = ApplicationProvider.getApplicationContext<NooklingsApp>()
+        val s = seed()
+        val p = VillageProvider.decode(VillageProvider.encode(runBlocking { app.container.jars.list() }, emptyList(), s).toString())!!
+        app.container.copying.value = CopyStep.Ask(Backup.Copy(p, File(app.cacheDir, "none")), 3)
+        shot("11-copy") { NookRoot(s, at(Phase.EVENING), Tab.ROOM) }
+    }
 }
 
 @Config(sdk = [34], qualifiers = "en-w411dp-h891dp-xxhdpi")

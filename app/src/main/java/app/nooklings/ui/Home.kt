@@ -58,6 +58,9 @@ class Bus {
     var said by mutableStateOf("" to 0L)
         private set
 
+    /** Things in the room are being moved around. */
+    var moving by mutableStateOf(false)
+
     fun note(title: String, body: String) { notes += Note(title, body) }
     fun say(t: String) { said = t to System.nanoTime() }
 }

@@ -49,6 +49,7 @@ object Pics {
     val IC_SOUND = R.drawable.ic_sound
     val IC_LIGHT = R.drawable.ic_light
     val IC_QUIET = R.drawable.ic_quiet
+    val IC_VIDEO = R.drawable.ic_video
     val IC_WALK = R.drawable.ic_walk
     val IC_MEMO = R.drawable.ic_memo
     val IC_BREW = R.drawable.ic_brew

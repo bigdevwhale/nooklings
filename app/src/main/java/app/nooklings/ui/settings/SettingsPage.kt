@@ -33,7 +33,11 @@ import app.nooklings.data.Steps
 import app.nooklings.domain.Place
 import app.nooklings.domain.Sky
 import app.nooklings.ru
+import app.nooklings.ui.LocalBus
 import app.nooklings.ui.Nav
+import app.nooklings.ui.Tab
+import app.nooklings.ui.copy.rememberLoadCopy
+import app.nooklings.ui.copy.rememberSaveCopy
 import app.nooklings.ui.components.Chip
 import app.nooklings.ui.components.Field
 import app.nooklings.ui.components.Flow
@@ -112,6 +116,15 @@ fun SettingsPage(s: Settings, nav: Nav) {
             }, dark = true)
             Chip(stringResource(R.string.set_walks_off), !s.autoWalks, { c.walks(false) }, dark = true)
         }
+
+        Section(stringResource(R.string.set_room))
+        val bus = LocalBus.current
+        NookButton(stringResource(R.string.set_room_go), { nav.tab(Tab.ROOM); bus.moving = true }, Modifier.fillMaxWidth(), kind = Kind.WOOD, small = true)
+
+        Section(stringResource(R.string.set_copy))
+        Text(stringResource(R.string.set_copy_hint), style = T.Small.copy(color = C.paperD))
+        NookButton(stringResource(R.string.copy_save), rememberSaveCopy(), Modifier.fillMaxWidth(), small = true)
+        NookButton(stringResource(R.string.copy_load), rememberLoadCopy(), Modifier.fillMaxWidth(), kind = Kind.PALE, small = true)
 
         Section(stringResource(R.string.set_lang))
         val cur = AppCompatDelegate.getApplicationLocales().toLanguageTags().substringBefore('-').substringBefore(',')

@@ -60,11 +60,11 @@ interface JarDao {
     suspend fun clearOpenings()
 }
 
-@Database(entities = [Jar::class, Opening::class], version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)])
+@Database(entities = [Jar::class, Opening::class], version = 3, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)])
 abstract class NookDb : RoomDatabase() {
     abstract fun jars(): JarDao
 
     companion object {
-        fun create(context: Context): NookDb = Room.databaseBuilder(context, NookDb::class.java, "nooklings.db").build()
+        fun create(context: Context, name: String = "nooklings.db"): NookDb = Room.databaseBuilder(context, NookDb::class.java, name).build()
     }
 }

@@ -2,7 +2,13 @@ package app.nooklings.ui.catching
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.nooklings.data.Media
+import app.nooklings.ui.art.JarLook
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -31,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -98,7 +105,7 @@ import java.util.UUID
 
 /** What was caught before it's named: a recording, a photo's light, a walk's steps, or words on paper (with a picture, maybe). */
 private data class Cap(val kind: Catch, val sound: String? = null, val photo: String? = null, val color: Int = 0, val steps: Int = 0,
-                       val note: String = "", val label: String = "")
+                       val note: String = "", val label: String = "", val video: String? = null, val cut: Boolean = false)
 
 private sealed class Step {
     data object Pick : Step()
@@ -107,6 +114,9 @@ private sealed class Step {
     data object Light : Step()
     data object Walk : Step()
     data object Memo : Step()
+    data object Video : Step()
+    /** A sound or a video from outside being copied in; every try is its own, even with the same file. */
+    class Take(val uri: Uri, val video: Boolean) : Step()
     data class Name(val cap: Cap) : Step()
     data class Seal(val cap: Cap, val tag: Tag) : Step()
 }
@@ -120,6 +130,10 @@ fun CatchFlow(h: Home, nav: Nav, toRoom: () -> Unit) {
     val ctx = LocalContext.current
     var step by remember { mutableStateOf<Step>(Step.Pick) }
     val close = nav::close
+    // something shared from another app comes in even in the middle of another catch
+    val shared by ctx.container.shared.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) { shared?.let { step = Step.Take(it.uri, it.video); ctx.container.shared.value = null } }
+    fun drop(cap: Cap) = Files.delete(ctx, Jar(tag = Tag.TEA, kind = cap.kind, label = "", at = 0, sound = cap.sound, photo = cap.photo, video = cap.video))
     BackHandler { if (step == Step.Pick) close() else step = Step.Pick }
     Column(
         Modifier.fillMaxSize().planks(.55f).clickable(remember { MutableInteractionSource() }, null) {}.statusBarsPadding().navigationBarsPadding().imePadding()
@@ -128,12 +142,14 @@ fun CatchFlow(h: Home, nav: Nav, toRoom: () -> Unit) {
     ) {
         when (val s = step) {
             Step.Pick -> Pick(onMode = { step = it }, close)
-            Step.Sound -> SoundStep({ step = Step.Name(it) }) { step = Step.Pick }
+            Step.Sound -> SoundStep({ step = Step.Name(it) }, { step = Step.Take(it, false) }) { step = Step.Pick }
             Step.Quiet -> QuietStep({ step = Step.Seal(Cap(Catch.QUIET), Tag.QUIET) }) { step = Step.Pick }
             Step.Light -> LightStep({ step = Step.Name(it) }) { step = Step.Pick }
             Step.Walk -> WalkStep({ step = Step.Seal(it, Tag.WALK) }) { step = Step.Pick }
+            Step.Video -> VideoStep({ step = Step.Take(it, true) }) { step = Step.Pick }
+            is Step.Take -> key(s) { TakeStep(s.uri, s.video, { step = Step.Name(it) }) { step = Step.Pick } }
             Step.Memo -> MemoStep({ step = Step.Name(it) }) { step = Step.Pick }
-            is Step.Name -> NameStep(h, s.cap, { step = Step.Seal(s.cap, it) }) { s.cap.sound?.let { Files.sound(ctx, it).delete() }; s.cap.photo?.let { Files.photo(ctx, it).delete() }; step = Step.Pick }
+            is Step.Name -> NameStep(h, s.cap, { step = Step.Seal(s.cap, it) }) { drop(s.cap); step = Step.Pick }
             is Step.Seal -> SealStep(s.cap, s.tag) { close(); toRoom() }
         }
     }
@@ -157,7 +173,8 @@ private fun Pick(onMode: (Step) -> Unit, close: () -> Unit) {
             for (m in row) ModeTile(m, Modifier.weight(1f)) { onMode(m.step) }
         }
     }
-    // for what none of the four can hold: a kind message, a talk, a sunset seen from a tram
+    ModeTile(Mode(Step.Video, R.string.m_video, R.string.m_video_d, Pics.IC_VIDEO), Modifier.fillMaxWidth().widthIn(max = 380.dp), wide = true) { onMode(Step.Video) }
+    // for what none of the others can hold: a kind message, a talk, a sunset seen from a tram
     ModeTile(Mode(Step.Memo, R.string.m_memo, R.string.m_memo_d, Pics.IC_MEMO), Modifier.fillMaxWidth().widthIn(max = 380.dp), wide = true) { onMode(Step.Memo) }
     NookButton(stringResource(R.string.c_not_now), close, kind = Kind.PALE, small = true)
 }
@@ -209,7 +226,7 @@ private fun Wave(levels: List<Float>) {
 private const val STORY_MS = 180_000L
 
 @Composable
-private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
+private fun SoundStep(done: (Cap) -> Unit, take: (Uri) -> Unit, back: () -> Unit) {
     val ctx = LocalContext.current
     var granted by remember { mutableStateOf<Boolean?>(null) }
     val ask = rememberPermission(Manifest.permission.RECORD_AUDIO) { granted = it }
@@ -222,6 +239,9 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
     var enough by remember { mutableStateOf(false) }
     var gone by remember { mutableIntStateOf(0) }
     val rec = remember { Recorder(ctx) }
+    // a ready recording instead, a voice message say: the microphone stops while one is being picked
+    var picking by remember { mutableStateOf(false) }
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> if (uri != null) take(uri) else back() }
     DisposableEffect(Unit) { onDispose { rec.cancel() } }
     // The key is read once: the permission may be granted while the first effect is still starting.
     val ok = granted
@@ -229,10 +249,11 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
         if (ok != true) return@LaunchedEffect
         if (!rec.start()) { failed = true; return@LaunchedEffect }
         val t0 = System.currentTimeMillis()
-        while (isActive && !enough && System.currentTimeMillis() - t0 < (if (story) STORY_MS else 10_000L)) {
+        while (isActive && !enough && !picking && System.currentTimeMillis() - t0 < (if (story) STORY_MS else 10_000L)) {
             val ms = System.currentTimeMillis() - t0
             levels += rec.level(); left = 10 - (ms / 1000).toInt(); gone = (ms / 1000).toInt(); delay(70)
         }
+        if (picking) { rec.cancel(); return@LaunchedEffect }
         val f = rec.stop()
         if (f == null) failed = true else done(Cap(Catch.SOUND, sound = f.name))
     }
@@ -253,6 +274,10 @@ private fun SoundStep(done: (Cap) -> Unit, back: () -> Unit) {
             }
         }
     }
+    if (!story) NookButton(stringResource(R.string.c_sound_file), {
+        picking = true
+        runCatching { file.launch(arrayOf("audio/*", "application/ogg")) }.onFailure { back() }
+    }, kind = Kind.WOOD, small = true)
     NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
 }
 
@@ -312,6 +337,54 @@ private fun LightStep(done: (Cap) -> Unit, back: () -> Unit) {
     }, kind = Kind.BRASS)
     NookButton(stringResource(R.string.c_pick), { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, kind = Kind.WOOD, small = true)
     NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+}
+
+/** A minute filmed now with the phone's own camera, or a video already on the phone (#4). */
+@Composable
+private fun VideoStep(take: (Uri) -> Unit, back: () -> Unit) {
+    val ctx = LocalContext.current
+    var pending by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(remember {
+        object : ActivityResultContracts.CaptureVideo() {
+            override fun createIntent(context: Context, input: Uri): Intent =
+                super.createIntent(context, input).putExtra(MediaStore.EXTRA_DURATION_LIMIT, (Media.VIDEO_MS / 1000).toInt())
+        }
+    }) { ok -> val u = pending; pending = null; if (ok && u != null) take(u) }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> if (uri != null) take(uri) }
+    Heading(stringResource(R.string.m_video), stringResource(R.string.c_video_hint))
+    NookButton(stringResource(R.string.c_film), {
+        runCatching {
+            val f = File(File(ctx.cacheDir, "shots").apply { mkdirs() }, UUID.randomUUID().toString() + ".mp4")
+            val u = FileProvider.getUriForFile(ctx, ctx.packageName + ".shots", f)
+            pending = u
+            camera.launch(u)
+        }.onFailure { pending = null }
+    }, kind = Kind.BRASS)
+    NookButton(stringResource(R.string.c_pick), { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) }, kind = Kind.WOOD, small = true)
+    NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+}
+
+/** Copies a sound or a video from outside into the app; leaving stops it. */
+@Composable
+private fun TakeStep(uri: Uri, video: Boolean, done: (Cap) -> Unit, back: () -> Unit) {
+    val ctx = LocalContext.current
+    var failed by remember(uri) { mutableStateOf(false) }
+    var percent by remember(uri) { mutableIntStateOf(0) }
+    LaunchedEffect(uri) {
+        val cap = if (video) Media.video(ctx.applicationContext, uri) { percent = it }?.let { k ->
+            Cap(Catch.VIDEO, video = k.video, photo = k.frame, color = k.frame?.let { Files.lightOf(ctx, it) } ?: 0, cut = k.cut)
+        } else Media.sound(ctx, uri)?.let { Cap(Catch.SOUND, sound = it) }
+        if (cap != null) done(cap) else failed = true
+    }
+    if (failed) {
+        Heading(stringResource(if (video) R.string.m_video else R.string.m_sound), stringResource(if (video) R.string.c_take_bad_video else R.string.c_take_bad_sound))
+        NookButton(stringResource(R.string.back), back)
+    } else {
+        Heading(stringResource(R.string.c_take), if (video) stringResource(R.string.c_take_video) else null)
+        JarPic(JarLook(Tag.WARM.color, Tag.WARM), Modifier.width(110.dp), fill = if (video) percent / 100f else .5f, lid = false)
+        if (video) Text("$percent%", style = T.Number)
+        NookButton(stringResource(R.string.cancel), back, kind = Kind.PALE, small = true)
+    }
 }
 
 @Composable
@@ -386,8 +459,8 @@ private fun MemoStep(done: (Cap) -> Unit, back: () -> Unit) {
 
 @Composable
 private fun NameStep(h: Home, cap: Cap, pick: (Tag) -> Unit, back: () -> Unit) {
-    val tags = Tag.entries.filter { it != Tag.QUIET && (cap.kind == Catch.SOUND || cap.kind == Catch.MEMO || it != Tag.WALK) }
-    Heading(stringResource(R.string.c_what))
+    val tags = Tag.entries.filter { it != Tag.QUIET && (cap.kind == Catch.SOUND || cap.kind == Catch.MEMO || cap.kind == Catch.VIDEO || it != Tag.WALK) }
+    Heading(stringResource(R.string.c_what), if (cap.cut) stringResource(R.string.c_take_cut) else null)
     for (row in tags.chunked(2)) Row(Modifier.fillMaxWidth().widthIn(max = 380.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (t in row) {
             val warm = cap.kind == Catch.LIGHT && t == Tag.WARM
@@ -413,7 +486,7 @@ private fun SealStep(cap: Cap, tag: Tag, done: () -> Unit) {
     var label by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
         val j = c.draft(tag, cap.kind, cap.label.ifBlank { ctx.getString(Names.label(tag)) })
-            .copy(sound = cap.sound, photo = cap.photo, color = cap.color, steps = cap.steps, note = cap.note)
+            .copy(sound = cap.sound, photo = cap.photo, color = cap.color, steps = cap.steps, note = cap.note, video = cap.video)
         val first = c.firstSnow(j)
         draft = if (first) j.copy(label = if (cap.label.isBlank()) ctx.getString(R.string.label_first_snow) else j.label, rare = true) else j
         label = draft!!.label

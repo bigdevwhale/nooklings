@@ -111,6 +111,9 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.exifinterface)
+    // Fits a video into a jar: the first minute, 720p.
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
@@ -125,6 +128,8 @@ dependencies {
 
 // The renderers (`-Prender`) draw screens to app/build/art for a look; they're not tests.
 tasks.withType<Test>().configureEach {
+    // the test classes are independent of each other
+    maxParallelForks = 3
     if (!project.hasProperty("render")) exclude("**/Render*")
     systemProperty("render.out", layout.buildDirectory.dir("art").get().asFile.absolutePath)
 }

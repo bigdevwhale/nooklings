@@ -73,6 +73,7 @@ fun Onboarding() {
         }
         Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             if (page > 0) NookButton(stringResource(R.string.back), { page-- }, kind = Kind.PALE)
+            else NookButton(stringResource(R.string.copy_have), app.nooklings.ui.copy.rememberLoadCopy(), kind = Kind.PALE, small = true)
             Box(Modifier.weight(1f))
             NookButton(stringResource(when { page == 2 && town == null -> R.string.skip; page == 2 -> R.string.ob_start; else -> R.string.next }), {
                 if (page < 2) page++ else c.write { settings.update { it.copy(onboarded = true, started = System.currentTimeMillis()) } }

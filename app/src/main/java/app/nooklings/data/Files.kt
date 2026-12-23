@@ -10,19 +10,26 @@ import app.nooklings.ui.art.rgb
 import java.io.File
 import java.util.UUID
 
-/** Photos of light and recorded sounds live in the app's own folders, never in the gallery. */
+/** Photos of light, sounds and videos live in the app's own folders, never in the gallery. */
 object Files {
     fun photos(c: Context) = File(c.filesDir, "photos").apply { mkdirs() }
     fun sounds(c: Context) = File(c.filesDir, "sounds").apply { mkdirs() }
+    fun videos(c: Context) = File(c.filesDir, "videos").apply { mkdirs() }
+
+    /** The folders jars keep things in. */
+    val DIRS = listOf("photos", "sounds", "videos")
+
+    /** Every file of a jar: its folder and its name. */
+    fun of(j: Jar): List<Pair<String, String>> = listOfNotNull(j.photo?.let { "photos" to it }, j.sound?.let { "sounds" to it }, j.video?.let { "videos" to it })
     fun photo(c: Context, name: String) = File(photos(c), name)
     fun sound(c: Context, name: String) = File(sounds(c), name)
+    fun video(c: Context, name: String) = File(videos(c), name)
 
     /** A fresh file for ten seconds of sound. */
     fun newSound(c: Context): File = File(sounds(c), UUID.randomUUID().toString() + ".m4a")
 
     fun delete(c: Context, j: Jar) {
-        j.photo?.let { runCatching { photo(c, it).delete() } }
-        j.sound?.let { runCatching { sound(c, it).delete() } }
+        for ((dir, name) in of(j)) runCatching { File(File(c.filesDir, dir), name).delete() }
     }
 
     /** Keeps a photo at a modest size, upright. Returns its file name. */

@@ -145,6 +145,9 @@ ICONS = [("settings", "a small brass cog wheel"),
          ("gallery", "a small stack of old photographs"),
          ("bin", "a small wicker waste basket")]
 
+# drawn later, one to a picture: the video catch (#4)
+ICONS2 = [("video", "a small old cine film camera with two round film reels on top and one short lens, seen from the side")]
+
 TEXTURES = HEAD + f"""Image: a seamless calm background texture for a cosy app, square 1:1, filling the whole image edge to edge: dark old painted wooden boards in deep evening blue-grey, vertical planks with soft grain and a few quiet knots, in ink and watercolour, low contrast, very calm; nothing on it.
 {SCENE} No objects, no text."""
 
@@ -167,6 +170,10 @@ JOBS["jars"] = sheet("a sheet of four parts of a homemade jar", JARS, 2, 2)
 JOBS["icons"] = sheet("a sheet of small interface icons painted like tiny spot illustrations in an old storybook: bold, simple, instantly readable at 32 pixels, "
                       "big clear silhouette, strong dark-brown ink outline, flat soft watercolour fill, very little inner detail, no background, no shadow",
                       [t for _, t in ICONS], 4, 3)
+for _n, _t in ICONS2:
+    JOBS[f"icon_{_n}"] = HEAD + f"""Image: one small interface icon painted like a tiny spot illustration in an old storybook: {_t}. Bold, simple, instantly readable at 32 pixels: big clear silhouette, strong dark-brown ink outline, flat soft watercolour fill in muted ochre and brown, very little inner detail.
+{STYLE}
+It is a plain object: NO face, NO eyes, nothing alive about it. Square 1:1, the object centred, about 70% of the image, on ONE flat, solid, perfectly uniform pure magenta (#FF00FF) background; nothing else, no shadow, no text."""
 JOBS["planks"] = TEXTURES
 JOBS["parts"] = PARTS
 JOBS["icon"] = ICON

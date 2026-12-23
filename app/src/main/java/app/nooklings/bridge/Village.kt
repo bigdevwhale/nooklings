@@ -9,14 +9,14 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
-import androidx.room.withTransaction
 import app.nooklings.AppContainer
 import app.nooklings.BuildConfig
 import app.nooklings.NooklingsApp
-import app.nooklings.data.Files
+import app.nooklings.data.Backup
 import app.nooklings.data.Jar
 import app.nooklings.data.Opening
 import app.nooklings.data.Settings
+import app.nooklings.domain.At
 import app.nooklings.domain.Catch
 import app.nooklings.domain.Gift
 import app.nooklings.domain.House
@@ -24,17 +24,14 @@ import app.nooklings.domain.Lodger
 import app.nooklings.domain.Pet
 import app.nooklings.domain.Place
 import app.nooklings.domain.Tag
+import app.nooklings.domain.Thing
 import app.nooklings.domain.Wx
 import app.nooklings.ru
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 import java.time.Instant
 import java.time.ZoneId
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 
 /**
  * The bridge to Lingvale, the village where the pets of all the -ling apps live together.
@@ -77,57 +74,22 @@ class VillageProvider : ContentProvider() {
 
     private fun backup(ctx: Context, extras: Bundle?): Bundle {
         val fd = fd(extras) ?: return Bundle().apply { putBoolean("ok", false) }
-        val ok = runCatching {
-            val c = container(ctx)
-            val (jars, opens, s) = runBlocking { Triple(c.jars.list(), c.jars.openingList(), c.settings.now()) }
-            ZipOutputStream(ParcelFileDescriptor.AutoCloseOutputStream(fd)).use { z ->
-                z.putNextEntry(ZipEntry(MANIFEST)); z.write(encode(jars, opens, s).toString().toByteArray()); z.closeEntry()
-                for (j in jars) {
-                    j.photo?.let { put(z, "photos/$it", Files.photo(ctx, it)) }
-                    j.sound?.let { put(z, "sounds/$it", Files.sound(ctx, it)) }
-                }
-            }
-        }.onFailure { runCatching { fd.close() } }.isSuccess
+        val ok = runCatching { runBlocking { Backup.write(ctx, container(ctx), ParcelFileDescriptor.AutoCloseOutputStream(fd)) } }
+            .onFailure { runCatching { fd.close() } }.isSuccess
         return Bundle().apply { putBoolean("ok", ok); putString("name", "nooklings.zip") }
-    }
-
-    private fun put(z: ZipOutputStream, name: String, f: File) {
-        if (!f.isFile) return
-        z.putNextEntry(ZipEntry(name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
     }
 
     private fun restore(ctx: Context, extras: Bundle?): Bundle {
         val fd = fd(extras) ?: return failed("bad")
-        val tmp = File(ctx.cacheDir, "restore").apply { deleteRecursively(); mkdirs() }
-        try {
-            var manifest: String? = null
-            ZipInputStream(ParcelFileDescriptor.AutoCloseInputStream(fd)).use { z ->
-                while (true) {
-                    val e = z.nextEntry ?: break
-                    when {
-                        e.name == MANIFEST -> manifest = z.readBytes().toString(Charsets.UTF_8)
-                        FILE.matches(e.name) -> File(tmp, e.name).apply { parentFile?.mkdirs() }.outputStream().use { z.copyTo(it) }
-                    }
-                }
-            }
-            val pantry = decode(manifest ?: return failed("bad")) ?: return failed(if (newer(manifest!!)) "newer" else "bad")
-            val c = container(ctx)
-            runBlocking {
-                c.db.withTransaction {
-                    c.jars.clearOpenings(); c.jars.clearJars()
-                    c.jars.insertAll(pantry.jars); c.jars.insertOpenings(pantry.openings)
-                }
-                for (dir in listOf(Files.photos(ctx), Files.sounds(ctx))) dir.listFiles()?.forEach { it.delete() }
-                File(tmp, "photos").listFiles()?.forEach { it.copyTo(Files.photo(ctx, it.name), overwrite = true) }
-                File(tmp, "sounds").listFiles()?.forEach { it.copyTo(Files.sound(ctx, it.name), overwrite = true) }
-                c.settings.update { pantry.settings(it) }
-            }
-            return Bundle().apply { putBoolean("ok", true) }
+        return try {
+            val copy = Backup.read(ctx, ParcelFileDescriptor.AutoCloseInputStream(fd))
+            runBlocking { Backup.apply(ctx, container(ctx), copy) }
+            Bundle().apply { putBoolean("ok", true) }
+        } catch (e: Backup.NotACopy) {
+            failed(if (e.newer) "newer" else "bad")
         } catch (e: Exception) {
             runCatching { fd.close() }
-            return failed("bad")
-        } finally {
-            tmp.deleteRecursively()
+            failed("bad")
         }
     }
 
@@ -168,16 +130,17 @@ class VillageProvider : ContentProvider() {
     data class Pantry(
         val jars: List<Jar>, val openings: List<Opening>,
         val started: Long, val dream: String?, val dreamAt: Long, val gifts: Set<Gift>, val place: Place?,
+        val spots: Map<Thing, At> = emptyMap(), val savedAt: Long = 0,
     ) {
         /** The settings after loading: the household moves in, the phone's own things (the step counter, the weather) stay. */
-        fun settings(s: Settings) = s.copy(onboarded = true, started = started, dream = dream, dreamAt = dreamAt, gifts = gifts,
+        fun settings(s: Settings) = s.copy(onboarded = true, started = started, dream = dream, dreamAt = dreamAt, gifts = gifts, spots = spots,
             place = place ?: s.place, outside = if (place != null && place != s.place) null else s.outside)
     }
 
     companion object {
         const val VERSION = 2
-        /** The backup's own format; a newer one is refused with "newer". */
-        const val FORMAT = 1
+        /** The backup's own format; a newer one is refused with "newer". 2: videos, moved things, the date of the copy. */
+        const val FORMAT = 2
         const val HUB = "app.lingvale"
         const val MANIFEST = "nooklings.json"
         /** SHA-256 of Lingvale's certificates: our release key (GitHub) and the key Google Play signs it with. */
@@ -186,8 +149,8 @@ class VillageProvider : ContentProvider() {
             hex("6C264B7D86407B8DD761F54A065D5EE47815209358E9A7D448737E0AE1535752"),
         )
         private val ART = Regex("""pet_[a-z]+_[0-5]|room_(day|night)""")
-        /** The only files a backup may put back: a photo or a sound by its plain name, nothing outside those folders. */
-        private val FILE = Regex("""(photos|sounds)/[A-Za-z0-9._-]+""")
+        /** The only files a backup may put back: a photo, a sound or a video by its plain name, nothing outside those folders. */
+        val FILE = Regex("""(photos|sounds|videos)/[A-Za-z0-9_-][A-Za-z0-9._-]*""")
         private const val DAY = 86_400_000L
         /** Jars of its own kind that make a lodger "master" of the village. */
         const val MASTER = 30
@@ -280,7 +243,7 @@ class VillageProvider : ContentProvider() {
                 .put("id", j.id).put("tag", j.tag.name).put("tag2", j.tag2?.name ?: JSONObject.NULL).put("kind", j.kind.name)
                 .put("label", j.label).put("at", j.at).put("wx", j.wx?.name ?: JSONObject.NULL).put("temp", j.temp ?: JSONObject.NULL)
                 .put("place", j.place).put("color", j.color).put("photo", j.photo ?: JSONObject.NULL).put("sound", j.sound ?: JSONObject.NULL)
-                .put("steps", j.steps).put("rare", j.rare).put("note", j.note))
+                .put("steps", j.steps).put("rare", j.rare).put("note", j.note).put("video", j.video ?: JSONObject.NULL))
             val os = JSONArray()
             for (o in opens) os.put(JSONObject().put("id", o.id).put("jar", o.jar).put("at", o.at))
             val place = s.place?.let { JSONObject().put("name", it.name).put("region", it.region).put("lat", it.lat).put("lon", it.lon) }
@@ -288,10 +251,11 @@ class VillageProvider : ContentProvider() {
                 .put("app", "nooklings").put("format", FORMAT).put("version", BuildConfig.VERSION_NAME)
                 .put("started", s.started).put("dream", s.dream ?: JSONObject.NULL).put("dreamAt", s.dreamAt)
                 .put("gifts", JSONArray(s.gifts.map { it.name }.sorted())).put("place", place ?: JSONObject.NULL)
+                .put("spots", Thing.write(s.spots)).put("savedAt", System.currentTimeMillis())
                 .put("jars", js).put("openings", os)
         }
 
-        private fun newer(text: String) = runCatching { JSONObject(text).let { it.optString("app") == "nooklings" && it.optInt("format") > FORMAT } }.getOrDefault(false)
+        fun newer(text: String) = runCatching { JSONObject(text).let { it.optString("app") == "nooklings" && it.optInt("format") > FORMAT } }.getOrDefault(false)
 
         /** A backup read back, or null when the text isn't one this version can load. */
         fun decode(text: String): Pantry? = runCatching {
@@ -305,7 +269,7 @@ class VillageProvider : ContentProvider() {
                     wx = j.str("wx")?.let(Wx::valueOf), temp = if (j.isNull("temp")) null else j.getInt("temp"), place = j.optString("place"),
                     color = j.optInt("color"), photo = j.str("photo")?.takeIf { FILE.matches("photos/$it") },
                     sound = j.str("sound")?.takeIf { FILE.matches("sounds/$it") }, steps = j.optInt("steps"), rare = j.optBoolean("rare"),
-                    note = j.optString("note"))
+                    note = j.optString("note"), video = j.str("video")?.takeIf { FILE.matches("videos/$it") })
             }
             val ids = jars.map { it.id }.toSet()
             val os = o.optJSONArray("openings") ?: JSONArray()
@@ -314,7 +278,7 @@ class VillageProvider : ContentProvider() {
             val gs = o.optJSONArray("gifts") ?: JSONArray()
             val gifts = (0 until gs.length()).mapNotNull { i -> Gift.entries.firstOrNull { it.name == gs.optString(i) } }.toSet()
             val place = o.optJSONObject("place")?.let { Place(it.optString("name"), it.optString("region"), it.getDouble("lat"), it.getDouble("lon")) }
-            Pantry(jars, opens, o.optLong("started"), o.str("dream"), o.optLong("dreamAt"), gifts, place)
+            Pantry(jars, opens, o.optLong("started"), o.str("dream"), o.optLong("dreamAt"), gifts, place, Thing.read(o.str("spots")), o.optLong("savedAt"))
         }.getOrNull()
     }
 }

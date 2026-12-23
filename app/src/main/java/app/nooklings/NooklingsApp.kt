@@ -29,6 +29,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 
+/** A sound or a video another app has shared with this one, waiting to be put into a jar. */
+data class Shared(val uri: android.net.Uri, val video: Boolean)
+
 /** What a new jar did: who came, who ate, which dream came true and what it brought. */
 data class Outcome(val jar: Jar, val arrived: List<Pet>, val fed: List<Pet>, val dream: Dream?, val gift: Gift?, val stamp: Long = System.nanoTime())
 
@@ -44,6 +47,12 @@ class AppContainer(context: Context) {
 
     /** The last jar put on the shelf, for the room to fly it in and say what happened. */
     val landed = MutableStateFlow<Outcome?>(null)
+
+    /** Something shared from a messenger or the gallery (#4). */
+    val shared = MutableStateFlow<Shared?>(null)
+
+    /** A copy being saved or restored; it goes on when the screen is left. */
+    val copying = MutableStateFlow<app.nooklings.ui.copy.CopyStep?>(null)
 
     /** The last jar opened, for the room to gather everyone by the stove. */
     val opened = MutableStateFlow(0L)
@@ -133,8 +142,10 @@ class AppContainer(context: Context) {
 
     /** Recordings and photos left by a catch that was never put on the shelf (an hour old or more). */
     suspend fun tidy(now: Long = System.currentTimeMillis()) {
-        val keep = jars.list().flatMap { listOfNotNull(it.sound, it.photo) }.toSet()
-        for (f in listOf(Files.sounds(app), Files.photos(app)).flatMap { it.listFiles()?.toList().orEmpty() })
+        val keep = jars.list().flatMap { j -> Files.of(j).map { it.second } }.toSet()
+        // what a camera or an unfinished copy left in the cache goes the same way
+        java.io.File(app.cacheDir, "shots").listFiles()?.forEach { if (now - it.lastModified() > HOUR) it.delete() }
+        for (f in listOf(Files.sounds(app), Files.photos(app), Files.videos(app)).flatMap { it.listFiles()?.toList().orEmpty() })
             if (f.name !in keep && now - f.lastModified() > HOUR) f.delete()
     }
 

@@ -33,6 +33,8 @@ data class Jar(
     val rare: Boolean = false,
     /** The words of a moment kept on paper ([Catch.MEMO]). */
     @ColumnInfo(defaultValue = "") val note: String = "",
+    /** A video in the app's own folder ([Catch.VIDEO]); [photo] is a frame of it. */
+    val video: String? = null,
 ) {
     val tags: List<Tag> get() = listOfNotNull(tag, tag2).distinct()
     val tint: Int get() = if (color != 0) color else tag.color

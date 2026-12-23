@@ -54,6 +54,8 @@ import app.nooklings.ui.room.RoomScreen
 import app.nooklings.ui.settings.SettingsPage
 import app.nooklings.ui.sheets.JarSheet
 import app.nooklings.ui.sheets.PetSheet
+import app.nooklings.ui.sheets.WatchPage
+import app.nooklings.ui.copy.CopySheet
 import app.nooklings.ui.theme.C
 import app.nooklings.ui.theme.T
 import kotlinx.coroutines.delay
@@ -66,21 +68,24 @@ sealed class Overlay {
     data class Jar(val id: Long) : Overlay()
     data class Lodger(val pet: Pet) : Overlay()
     data object Settings : Overlay()
+    /** A video out of its jar. */
+    data class Watch(val id: Long) : Overlay()
 }
 
 class Nav(val go: (Overlay?) -> Unit, val tab: (Tab) -> Unit) {
     fun jar(id: Long) = go(Overlay.Jar(id))
     fun lodger(p: Pet) = go(Overlay.Lodger(p))
+    fun watch(id: Long) = go(Overlay.Watch(id))
     fun catch() = go(Overlay.Catch)
     fun close() = go(null)
 }
 
-/** [clock], [tab0] and [overlay0] let renders open a fixed moment on a given screen; the app passes none. */
+/** [clock], [tab0], [overlay0] and [bus0] let renders open a fixed moment on a given screen; the app passes none. */
 @Composable
-fun NookRoot(s: Settings, clock: Long? = null, tab0: Tab = Tab.ROOM, overlay0: Overlay? = null) {
+fun NookRoot(s: Settings, clock: Long? = null, tab0: Tab = Tab.ROOM, overlay0: Overlay? = null, bus0: Bus? = null) {
     val ctx = LocalContext.current
     val c = ctx.container
-    if (!s.onboarded) { Onboarding(); return }
+    if (!s.onboarded) { Box(Modifier.fillMaxSize()) { Onboarding(); CopySheet() }; return }
     // The flows are made once: a new flow on every recomposition would restart the collection,
     // drop back to null for a frame and rebuild every screen under it.
     val jarsFlow = remember { c.jars.all() }
@@ -92,10 +97,14 @@ fun NookRoot(s: Settings, clock: Long? = null, tab0: Tab = Tab.ROOM, overlay0: O
     val list = jars ?: return
     // A jar just rolled must count at once, not at the next minute's tick.
     val h = remember(list, openings, s, now) { Home(list, openings, s, if (clock == null) maxOf(now, System.currentTimeMillis()) else now, ctx.ru) }
-    val bus = remember { Bus() }
+    val bus = remember { bus0 ?: Bus() }
     var tab by rememberSaveable { mutableStateOf(tab0) }
     var overlay by remember { mutableStateOf(overlay0) }
     val nav = remember { Nav({ overlay = it }, { tab = it; overlay = null }) }
+
+    // A sound or a video shared from another app opens the net; the flow itself takes it in.
+    val shared by c.shared.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) { if (shared != null) overlay = Overlay.Catch }
 
     // A jar on the shelf: say who came, whose dream came true, what they brought.
     val landed by c.landed.collectAsStateWithLifecycle()
@@ -119,8 +128,10 @@ fun NookRoot(s: Settings, clock: Long? = null, tab0: Tab = Tab.ROOM, overlay0: O
                 is Overlay.Jar -> h.jar(o.id)?.let { JarSheet(h, it, nav) { tab = Tab.ROOM } }
                 is Overlay.Lodger -> h.lodgers[o.pet]?.let { PetSheet(h, it, nav) }
                 Overlay.Settings -> SettingsPage(s, nav)
+                is Overlay.Watch -> h.jar(o.id)?.let { j -> WatchPage(h, j) { c.opened.value = System.currentTimeMillis(); overlay = null; tab = Tab.ROOM } }
                 null -> Unit
             }
+            CopySheet()
             Notes(Modifier.align(Alignment.TopCenter))
         }
     }

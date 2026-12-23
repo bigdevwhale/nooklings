@@ -19,6 +19,7 @@ import app.nooklings.R
 import app.nooklings.container
 import app.nooklings.data.Files
 import app.nooklings.data.Jar
+import app.nooklings.data.Media
 import app.nooklings.data.Player
 import app.nooklings.domain.Catch
 import app.nooklings.domain.Lodger
@@ -61,9 +62,7 @@ fun JarSheet(h: Home, j: Jar, nav: Nav, toRoom: () -> Unit) {
     // the label can be written anew after sealing (#4)
     var naming by remember { mutableStateOf<String?>(null) }
     // a story told aloud says how long it is (#4)
-    val secs = remember(j.sound) { j.sound?.let { Files.sound(ctx, it) }?.takeIf { it.exists() }?.let { f ->
-        runCatching { android.media.MediaMetadataRetriever().run { try { setDataSource(f.path); extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong()?.div(1000) } finally { release() } } }.getOrNull()
-    } ?: 0L }
+    val secs = remember(j.sound, j.video) { (j.video?.let { Files.video(ctx, it) } ?: j.sound?.let { Files.sound(ctx, it) })?.let { Media.seconds(it) } ?: 0L }
     val photo = remember(j.photo) { j.photo?.let { Files.preview(ctx, it)?.asImageBitmap() } }
     Sheet(nav::close) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -90,6 +89,7 @@ fun JarSheet(h: Home, j: Jar, nav: Nav, toRoom: () -> Unit) {
         if (j.note.isNotBlank()) Text(j.note, style = T.Note, modifier = Modifier.fillMaxWidth().plate(C.note, radius = 6.dp).padding(horizontal = 16.dp, vertical = 12.dp))
         photo?.let { Image(it, null, Modifier.fillMaxWidth().heightIn(max = 320.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit) }
         if (j.kind != Catch.MEMO) Text(when {
+            j.kind == Catch.VIDEO -> stringResource(R.string.j_inside_video, "%d:%02d".format(secs / 60, secs % 60))
             j.kind == Catch.BREW -> stringResource(R.string.j_inside_jam)
             j.sound != null && secs > 12 -> stringResource(R.string.j_inside_story, "%d:%02d".format(secs / 60, secs % 60))
             j.sound != null -> stringResource(R.string.j_inside_sound)
@@ -98,10 +98,14 @@ fun JarSheet(h: Home, j: Jar, nav: Nav, toRoom: () -> Unit) {
             j.kind == Catch.WALK && j.steps > 0 -> stringResource(R.string.j_inside_walk, j.steps)
             else -> stringResource(R.string.j_inside_other)
         }, style = T.Body)
-        if (h.openedToday(j)) NookButton(stringResource(R.string.j_opened_today), {}, Modifier.fillMaxWidth(), enabled = false)
+        // the lodgers are fed by a jar once a day, but a dear voice can be heard as often as you like
+        if (h.openedToday(j) && j.video != null) NookButton(stringResource(R.string.j_again_video), { nav.watch(j.id) }, Modifier.fillMaxWidth(), Kind.CRIM)
+        else if (h.openedToday(j) && j.sound != null) NookButton(stringResource(R.string.j_again_sound), { Player.play(ctx, j); nav.close(); toRoom() }, Modifier.fillMaxWidth(), Kind.CRIM)
+        else if (h.openedToday(j)) NookButton(stringResource(R.string.j_opened_today), {}, Modifier.fillMaxWidth(), enabled = false)
         else NookButton(stringResource(R.string.j_open), {
-            Player.play(ctx, j)
             c.write { open(j) }
+            if (j.video != null) { nav.watch(j.id); return@NookButton }
+            Player.play(ctx, j)
             bus.note(ctx.getString(R.string.t_opened), ctx.getString(R.string.t_opened_b, j.label))
             nav.close(); toRoom()
         }, Modifier.fillMaxWidth(), Kind.CRIM)

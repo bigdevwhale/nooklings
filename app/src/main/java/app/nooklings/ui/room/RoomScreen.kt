@@ -22,6 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,7 +40,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nooklings.R
 import app.nooklings.container
+import app.nooklings.domain.At
 import app.nooklings.domain.House
+import app.nooklings.domain.Thing
 import app.nooklings.domain.Pet
 import app.nooklings.ui.Home
 import app.nooklings.ui.LocalBus
@@ -76,11 +85,20 @@ fun RoomScreen(h: Home, nav: Nav) {
     var openTick by remember { mutableIntStateOf(-10_000) }
     LaunchedEffect(opened) { if (opened != 0L && System.currentTimeMillis() - opened < 30_000) openTick = tick }
 
-    val model = remember(h.jars, h.lodgers, h.phase, h.wx, h.s.gifts) {
-        RoomModel(h.lodgers, h.jars.map { ShelfJar(it.id, it.look()) }, h.s.gifts, h.phase, h.wx, h.temp, h.s.outside?.wind ?: 8.0, h.autumn)
+    // moving things around (#4): the places change at once and are written down as each thing is let go
+    val moving = bus.moving
+    var spots by remember(h.s.spots) { mutableStateOf(h.s.spots) }
+    var held by remember { mutableStateOf<Thing?>(null) }
+    var heldAt by remember { mutableStateOf(At(0f, 0f)) }
+    val touch = LocalHapticFeedback.current
+    BackHandler(moving) { bus.moving = false }
+    DisposableEffect(Unit) { onDispose { bus.moving = false } }
+
+    val model = remember(h.jars, h.lodgers, h.phase, h.wx, h.s.gifts, spots) {
+        RoomModel(h.lodgers, h.jars.map { ShelfJar(it.id, it.look()) }, h.s.gifts, h.phase, h.wx, h.temp, h.s.outside?.wind ?: 8.0, h.autumn, spots)
     }
     val gathering = (tick - openTick) * S_PER_TICK in 0.0..GATHER_S
-    val pile = gathering || House.pile(h.lodgers, h.phase)
+    val pile = !moving && (gathering || House.pile(h.lodgers, h.phase))
 
     Column(Modifier.fillMaxSize().padding(horizontal = 10.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -89,12 +107,29 @@ fun RoomScreen(h: Home, nav: Nav) {
             Canvas(
                 Modifier.aspectRatio(RoomScene.ASPECT, matchHeightConstraintsFirst = maxWidth / maxHeight > RoomScene.ASPECT)
                     .clip(RoundedCornerShape(18.dp))
-                    .pointerInput(scene) {
-                        detectTapGestures { o ->
+                    .testTag("room")
+                    .pointerInput(scene, moving) {
+                        if (moving) detectDragGestures(
+                            onDragStart = { o ->
+                                val u = o.x / size.width; val v = o.y / size.height
+                                held = scene.thing(u, v)?.also { heldAt = scene.at(it); touch.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                            },
+                            onDragCancel = { held = null },
+                            onDragEnd = {
+                                held?.let { p ->
+                                    val a = p.settle(heldAt.u, heldAt.v)
+                                    spots = spots + (p to a)
+                                    c.write { settings.update { it.copy(spots = it.spots + (p to a)) } }
+                                }
+                                held = null
+                            },
+                        ) { e, d -> if (held != null) { e.consume(); heldAt = At((heldAt.u + d.x / size.width).coerceIn(0f, 1f), (heldAt.v + d.y / size.height).coerceIn(.05f, 1f)) } }
+                        else detectTapGestures(onLongPress = { touch.performHapticFeedback(HapticFeedbackType.LongPress); bus.moving = true }) { o ->
                             when (val s = scene.hit(o.x / size.width, o.y / size.height)) {
                                 is Spot.Lodger -> nav.lodger(s.pet)
                                 is Spot.Jar -> nav.jar(s.id)
                                 Spot.Pantry -> bus.say(ctx.getString(R.string.say_pantry, Plural.jars(h.jars.size, h.ru)))
+                                is Spot.Item -> bus.say(ctx.getString(R.string.say_thing))
                                 Spot.Stove -> bus.say(ctx.getString(R.string.say_stove))
                                 null -> Unit
                             }
@@ -113,8 +148,17 @@ fun RoomScreen(h: Home, nav: Nav) {
                     flyId = out?.jar?.id, fly = fly, fade = fade, hearts = fed + fed.map { (p, a) -> p to a - .3 },
                     landedAge = if (out != null) la - .9 else null,
                     clock = h.now + (if (Art.still) 0L else tk * Art.FRAME_MS),
+                    moving = moving, held = held, heldAt = heldAt,
                 ))
             }
+        }
+        if (moving) {
+            Row(Modifier.fillMaxWidth().sayBox().padding(horizontal = 14.dp, vertical = 9.dp)) { Text(stringResource(R.string.r_move), style = T.Say) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                NookButton(stringResource(R.string.r_move_home), { spots = emptyMap(); c.write { settings.update { it.copy(spots = emptyMap()) } } }, Modifier.weight(1f), Kind.PALE, enabled = spots.isNotEmpty())
+                NookButton(stringResource(R.string.r_move_done), { bus.moving = false }, Modifier.weight(1f), Kind.CRIM)
+            }
+            return@Column
         }
         Bubble(h, pile, gathering) { p -> nav.lodger(p) }
         if (app.nooklings.data.Player.playing.value) NookButton(stringResource(R.string.r_stop_sound), { app.nooklings.data.Player.stop() }, Modifier.fillMaxWidth(), Kind.PALE, small = true)

@@ -6,6 +6,21 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.0] - 2026-12-23
+
+### Added
+- **Moving to another phone (#5).** Settings save the whole pantry into one file, with the sounds, photos and videos, and restore it from there; the welcome screen has «I have a copy» too. A copy is read back before it is called saved, and a spoilt one changes nothing.
+- **Video in a jar (#4).** Up to a minute, from the gallery or filmed on the spot; a longer one keeps its first minute. The lodgers come to watch.
+- **A ready recording in a jar (#4).** Pick an audio file, or share a voice message or a video to Nooklings from another app.
+- **Moving things around (#4).** Hold a finger on the room and drag the things wherever you like; «As it was» puts them back.
+
+<!-- tg
+Кладовку можно перевезти на новый телефон: в настройках всё сохраняется в один файл
+В банку теперь помещается видео до минуты, а жильцы приходят его смотреть
+Голосовое или видео можно отправить в Ютят прямо из другого приложения
+Вещи в комнате переставляются: подержите палец на комнате и тащите
+-->
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

@@ -11,7 +11,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.nooklings.domain.Gift
 import app.nooklings.domain.Outside
+import app.nooklings.domain.At
 import app.nooklings.domain.Place
+import app.nooklings.domain.Thing
 import app.nooklings.domain.Wx
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -31,6 +33,8 @@ data class Settings(
     val dream: String? = null,
     val dreamAt: Long = 0,
     val gifts: Set<Gift> = emptySet(),
+    /** Things moved from their usual places (#4). */
+    val spots: Map<Thing, At> = emptyMap(),
     /** Walks are caught by the step counter on their own. */
     val autoWalks: Boolean = false,
     /** The step counter's reading at the start of the current window, and when that was. */
@@ -57,6 +61,7 @@ class SettingsStore(context: Context) {
             dream = this[DREAM]?.takeIf { it.isNotBlank() },
             dreamAt = this[DREAM_AT] ?: 0L,
             gifts = this[GIFTS]?.split(',')?.mapNotNull { n -> Gift.entries.firstOrNull { it.name == n } }?.toSet() ?: emptySet(),
+            spots = Thing.read(this[SPOTS]),
             autoWalks = this[WALKS] ?: false,
             stepBase = this[STEP_BASE] ?: -1L,
             stepBaseAt = this[STEP_AT] ?: 0L,
@@ -80,6 +85,7 @@ class SettingsStore(context: Context) {
             it[DREAM] = s.dream ?: ""
             it[DREAM_AT] = s.dreamAt
             it[GIFTS] = s.gifts.map { g -> g.name }.sorted().joinToString(",")
+            it[SPOTS] = Thing.write(s.spots)
             it[WALKS] = s.autoWalks
             it[STEP_BASE] = s.stepBase
             it[STEP_AT] = s.stepBaseAt
@@ -103,6 +109,7 @@ class SettingsStore(context: Context) {
         val DREAM = stringPreferencesKey("dream")
         val DREAM_AT = longPreferencesKey("dream_at")
         val GIFTS = stringPreferencesKey("gifts")
+        val SPOTS = stringPreferencesKey("spots")
         val WALKS = booleanPreferencesKey("walks")
         val STEP_BASE = longPreferencesKey("step_base")
         val STEP_AT = longPreferencesKey("step_at")

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google's cloud copy holds 25 MB and takes nothing at all when there is more: the videos stay out of it. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="videos/" />
+    </cloud-backup>
+    <device-transfer />
+</data-extraction-rules>

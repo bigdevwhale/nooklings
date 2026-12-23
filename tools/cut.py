@@ -220,8 +220,10 @@ def main():
     room(want)
     grid("items", 4, 3, [f"item_{i}" for i in range(12)], 420, want)
     grid("jars", 2, 2, [f"jar_{i}" for i in range(4)], 300, want)
-    from gen_art import ICONS
+    from gen_art import ICONS, ICONS2
     grid("icons", 4, 3, [f"ic_{n}" for n, _ in ICONS], 160, want)
+    for n, _ in ICONS2:
+        grid(f"icon_{n}", 1, 1, [f"ic_{n}"], 160, want)
     wood(want)
     icon(want)
     f = SHEETS / "rug.png"

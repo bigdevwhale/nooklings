@@ -1,6 +1,8 @@
 package app.nooklings.ui.art
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -19,10 +21,13 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.nooklings.R
+import app.nooklings.domain.At
 import app.nooklings.domain.Gift
 import app.nooklings.domain.Lodger
 import app.nooklings.domain.Pet
 import app.nooklings.domain.Phase
+import app.nooklings.domain.Rest
+import app.nooklings.domain.Thing
 import app.nooklings.domain.Wx
 import java.util.Calendar
 import kotlin.math.PI
@@ -48,6 +53,8 @@ class RoomModel(
     val temp: Int? = null,
     val wind: Double = 8.0,
     val autumn: Boolean = false,
+    /** Things moved from their usual places. */
+    val spots: Map<Thing, At> = emptyMap(),
 )
 
 /** What moves this frame beyond the idle loop. */
@@ -67,6 +74,10 @@ class RoomFx(
     val landedAge: Double? = null,
     /** Wall-clock time for the clock on the wall. */
     val clock: Long = System.currentTimeMillis(),
+    /** Things are being moved: each has an outline; [held] is under the finger at [heldAt]. */
+    val moving: Boolean = false,
+    val held: Thing? = null,
+    val heldAt: At? = null,
 )
 
 sealed class Spot {
@@ -74,17 +85,22 @@ sealed class Spot {
     data class Jar(val id: Long) : Spot()
     data object Pantry : Spot()
     data object Stove : Spot()
+    data class Item(val thing: Thing) : Spot()
 }
 
 /** Every picture the room needs. */
 class RoomPics(val day: ImageBitmap, val night: ImageBitmap, val pets: Map<Pet, List<ImageBitmap>>, val items: List<ImageBitmap>, val jar: JarPics)
 
+/** Made once: a new set on every frame would make a new room too, and drop whatever is being dragged in it. */
 @Composable
-fun roomPics() = RoomPics(
-    pic(R.drawable.room_day), pic(R.drawable.room_night),
-    Pet.entries.associateWith { p -> (0 until 6).map { pic(Pics.pet(p, it)) } },
-    Pics.ITEM.map { pic(it) }, jarPics(),
-)
+fun roomPics(): RoomPics {
+    val ctx = LocalContext.current
+    val jar = jarPics()
+    return remember {
+        fun pic(id: Int) = Pics.get(ctx, id)
+        RoomPics(pic(R.drawable.room_day), pic(R.drawable.room_night), Pet.entries.associateWith { p -> (0 until 6).map { pic(Pics.pet(p, it)) } }, Pics.ITEM.map { pic(it) }, jar)
+    }
+}
 
 /**
  * The room, painted (tools/gen_art.py): the window with the real sky behind its panes, the pantry of glowing jars,
@@ -118,9 +134,11 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
             Pet.BULLFINCH to floatArrayOf(.63f, .655f), Pet.MOTH to floatArrayOf(.40f, .665f), Pet.RACCOON to floatArrayOf(.51f, .725f),
             Pet.CAT to floatArrayOf(.75f, .73f), Pet.HEDGEHOG to floatArrayOf(.30f, .76f), Pet.DORMOUSE to floatArrayOf(.43f, .795f),
         )
-        private const val CUP_W = .13f
-        private const val BASKET_W = .27f
-        private val BASKET = floatArrayOf(.64f, .87f)
+
+        private val ITEM = mapOf(
+            Thing.RUG to Pics.RUG, Thing.CANDLE to Pics.CANDLE, Thing.POSTCARD to Pics.POSTCARD, Thing.ROWAN to Pics.ROWAN, Thing.LEAF to Pics.LEAF,
+            Thing.GARLAND to Pics.GARLAND, Thing.BOOT to Pics.BOOT, Thing.BASKET to Pics.BASKET, Thing.CUP to Pics.CUP, Thing.YARN to Pics.YARN, Thing.APPLE to Pics.APPLE,
+        )
 
         fun slot(k: Int): FloatArray {
             val step = (SHELF_R - SHELF_L) / 6
@@ -131,6 +149,7 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
     private val has = m.gifts
     private val shelf = m.jars.takeLast(SLOTS)
     private val hits = ArrayList<Pair<Rect, Spot>>()
+    private val things = ArrayList<Pair<Rect, Thing>>()
     private var W = 1f
     private var H = 1f
 
@@ -170,7 +189,7 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
 
     fun draw(d: DrawScope, t: Double, fx: RoomFx) = with(d) {
         W = size.width; H = size.height
-        hits.clear()
+        hits.clear(); things.clear()
         sky(t)
         // the room: the evening painting laid over the day one as the light goes
         val dst = IntSize(W.roundToInt(), H.roundToInt())
@@ -179,19 +198,6 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
         if (dim > 0f) drawRect(Color(0xFF1A1E38), alpha = dim)
         fire(t, fx)
         clock(fx.clock)
-        gifts(t)
-
-        // what stands on the floor and the table, back to front
-        val items = pics.items
-        val cupS = x(CUP_W) / items[Pics.CUP].width
-        val cupBottom = y(TABLE) + x(.004f)
-        val basketS = x(BASKET_W) / items[Pics.BASKET].width
-        if (Gift.RUG in has) put(items[Pics.RUG], x(.54f), y(.955f), x(.74f) / items[Pics.RUG].width, filter = shade(.54f, .9f, fx))
-        put(items[Pics.BOOT], x(.14f), y(.79f), x(.15f) / items[Pics.BOOT].height, filter = shade(.14f, .75f, fx))
-        put(items[Pics.APPLE], x(.47f), y(TABLE) + x(.004f), x(.045f) / items[Pics.APPLE].width, filter = shade(.47f, TABLE, fx))
-        put(items[Pics.CUP], x(.34f), cupBottom, cupS, filter = shade(.34f, TABLE, fx))
-        put(items[Pics.BASKET], x(BASKET[0]), y(BASKET[1]), basketS, filter = shade(BASKET[0], BASKET[1], fx))
-        put(items[Pics.YARN], x(.86f), y(.9f), x(.075f) / items[Pics.YARN].width, filter = shade(.86f, .9f, fx))
 
         val happy = fx.hearts.filter { it.second in 0.0..2.6 }.map { it.first }.toSet()
         val placed = ArrayList<Triple<Pet, Rect, Int>>()
@@ -206,26 +212,39 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
             hits += r.inflate(x(.01f)) to Spot.Lodger(p)
             placed += Triple(p, r, f)
         }
-        if (!fx.pile) {
-            for (p in Pet.entries) {
-                if (p !in m.lodgers) continue
-                val (u, v, hgt) = POS.getValue(p)
-                when (p) {
-                    Pet.DORMOUSE -> {
-                        // sitting in the teacup: the cup's front goes over again
-                        val cupH = items[Pics.CUP].height * cupS
-                        putPet(p, x(u), cupBottom - cupH * .38f, hgt, false, false)
-                        put(items[Pics.CUP], x(.34f), cupBottom, cupS, filter = shade(.34f, TABLE, fx), from = .42f)
-                    }
-                    Pet.RACCOON -> {
-                        val bH = items[Pics.BASKET].height * basketS
-                        putPet(p, x(u), y(BASKET[1]) - bH * .3f, hgt, false, false)
-                        put(items[Pics.BASKET], x(BASKET[0]), y(BASKET[1]), basketS, filter = shade(BASKET[0], BASKET[1], fx), from = .45f)
-                    }
-                    else -> putPet(p, x(u), y(v), hgt, false, false)
-                }
+
+        /** A thing at its place, with the lodger who lives in it. */
+        fun putThing(p: Thing) {
+            val a = at(p, fx)
+            val img = pics.items[ITEM.getValue(p)]
+            val s = x(p.w) / img.width
+            val cx = x(a.u); val bottom = y(a.v)
+            val lit = if (p.rest == Rest.WALL || p == Thing.CANDLE || p == Thing.ROWAN) null else shade(a.u, a.v, fx)
+            put(img, cx, bottom, s, filter = lit)
+            things += Rect(cx - img.width * s / 2, bottom - img.height * s, cx + img.width * s / 2, bottom) to p
+            if (p == Thing.GARLAND) lanterns(a, img.height * s, t)
+            if (p == Thing.CANDLE) flame(a, img.width * s, img.height * s, t)
+            val pet = p.pet?.takeIf { it in m.lodgers && !fx.pile } ?: return
+            val hgt = POS.getValue(pet)[2]
+            when (p) {
+                // sitting inside: the front of the cup or the basket goes over again
+                Thing.CUP -> { putPet(pet, cx, bottom - img.height * s * .38f, hgt, false, false); put(img, cx, bottom, s, filter = lit, from = .42f) }
+                Thing.BASKET -> { putPet(pet, cx, bottom - img.height * s * .3f, hgt, false, false); put(img, cx, bottom, s, filter = lit, from = .45f) }
+                // beside the boot, on the side where there's room
+                else -> putPet(pet, cx + x(if (a.u > .74f) -.15f else .15f), bottom + y(.01f), hgt, false, false)
             }
-        } else for ((p, at) in PILE) if (p in m.lodgers) putPet(p, x(at[0]), y(at[1]), POS.getValue(p)[2] * 1.05f, fx.flare, true)
+        }
+
+        // back to front: the wall, those who live high up, the tops, the rug, then the floor by depth; what is held goes last
+        val here = Thing.entries.filter { (it.gift == null || it.gift in has) && it != fx.held }
+        val floor = here.filter { at(it, fx).v >= Thing.FLOOR - .001f && it.rest != Rest.WALL }
+        for (p in here) if (p.rest == Rest.WALL) putThing(p)
+        if (!fx.pile) for (p in listOf(Pet.CAT, Pet.MOTH, Pet.BULLFINCH)) if (p in m.lodgers) POS.getValue(p).let { putPet(p, x(it[0]), y(it[1]), it[2], false, false) }
+        for (p in here) if (p.rest == Rest.TOP && p !in floor) putThing(p)
+        if (Thing.RUG in floor) putThing(Thing.RUG)
+        for (p in floor.filter { it != Thing.RUG }.sortedBy { at(it, fx).v }) putThing(p)
+        if (fx.pile) for ((p, at) in PILE) if (p in m.lodgers) putPet(p, x(at[0]), y(at[1]), POS.getValue(p)[2] * 1.05f, fx.flare, true)
+        fx.held?.let { if (it.gift == null || it.gift in has) putThing(it) }
 
         jars(t, fx)
 
@@ -235,6 +254,13 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
                 zed(Offset(r.right - r.width * .15f + x(.02f) * ph, r.top + r.height * .25f - x(.07f) * ph), x(.022f) * (.7f + ph * .5f),
                     if (f == Pics.COLD) Color(0xFFB4C0F0) else Color(0xFFF4ECDA), (sin(ph * PI).toFloat()) * .9f)
             }
+        }
+        // while things are being moved, each can be seen to be movable
+        if (fx.moving) for ((r, p) in things) {
+            val on = p == fx.held
+            val b = r.inflate(x(.008f))
+            drawRoundRect(Color(0xFFFFE2A0), b.topLeft, b.size, androidx.compose.ui.geometry.CornerRadius(x(.02f)), alpha = if (on) 1f else .75f,
+                style = Stroke(x(if (on) .007f else .004f), pathEffect = if (on) null else androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(x(.016f), x(.012f)))))
         }
         for ((p, age) in fx.hearts) {
             if (age !in 0.0..2.2) continue
@@ -390,30 +416,22 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
         drawCircle(Color(0xFFB8862E), r * .1f, c)
     }
 
-    private fun DrawScope.gifts(t: Double) {
-        val items = pics.items
-        val n = night
-        if (Gift.GARLAND in has) {
-            val g = items[Pics.GARLAND]; val s = x(.27f) / g.width
-            put(g, x(.21f), y(.1f) + g.height * s * .9f, s)
-            if (n > 0f) for (i in 0 until 6) {
-                val c = Offset(x(.09f + i * .048f), y(.1f) + g.height * s * (.55f + .1f * sin(i / 5f * PI.toFloat())))
-                val a = (.5f + .5f * sin((t * 1.5 + i).toFloat())) * n
-                drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD890).copy(alpha = .45f * a), Color.Transparent), c, x(.03f)), x(.03f), c, blendMode = BlendMode.Plus)
-            }
+    /** The garland's lanterns glow one after another when it's dark. */
+    private fun DrawScope.lanterns(a: At, h: Float, t: Double) {
+        if (night <= 0f) return
+        for (i in 0 until 6) {
+            val c = Offset(x(a.u + (i - 2.5f) * .048f), y(a.v) - h * (.35f - .1f * sin(i / 5f * PI.toFloat())))
+            val g = (.5f + .5f * sin((t * 1.5 + i).toFloat())) * night
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFD890).copy(alpha = .45f * g), Color.Transparent), c, x(.03f)), x(.03f), c, blendMode = BlendMode.Plus)
         }
-        if (Gift.ROWAN in has) put(items[Pics.ROWAN], x(.075f), y(.327f), x(.075f) / items[Pics.ROWAN].width)
-        if (Gift.POSTCARD in has) put(items[Pics.POSTCARD], x(.43f), y(.425f), x(.1f) / items[Pics.POSTCARD].width)
-        if (Gift.LEAF in has) put(items[Pics.LEAF], x(.672f), y(.44f), x(.075f) / items[Pics.LEAF].width)
-        if (Gift.CANDLE in has) {
-            val c = items[Pics.CANDLE]; val s = x(.07f) / c.width
-            put(c, x(.42f), y(TABLE) + x(.004f), s)
-            val tip = Offset(x(.42f) - c.width * s * .08f, y(TABLE) - c.height * s * .92f)
-            val fl = (.85 + .15 * sin(t * 11)).toFloat()
-            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC870).copy(alpha = (.2f + .45f * n) * fl), Color.Transparent), tip, x(.12f)), x(.12f), tip, blendMode = BlendMode.Plus)
-            drawOval(Brush.verticalGradient(listOf(Color(0xFFFFF2B0), Color(0xFFFFB040)), tip.y - x(.022f) * fl, tip.y + x(.004f)),
-                Offset(tip.x - x(.006f), tip.y - x(.022f) * fl), Size(x(.012f), x(.026f) * fl))
-        }
+    }
+
+    private fun DrawScope.flame(a: At, w: Float, h: Float, t: Double) {
+        val tip = Offset(x(a.u) - w * .08f, y(a.v) - h * .92f - x(.004f))
+        val fl = (.85 + .15 * sin(t * 11)).toFloat()
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC870).copy(alpha = (.2f + .45f * night) * fl), Color.Transparent), tip, x(.12f)), x(.12f), tip, blendMode = BlendMode.Plus)
+        drawOval(Brush.verticalGradient(listOf(Color(0xFFFFF2B0), Color(0xFFFFB040)), tip.y - x(.022f) * fl, tip.y + x(.004f)),
+            Offset(tip.x - x(.006f), tip.y - x(.022f) * fl), Size(x(.012f), x(.026f) * fl))
     }
 
     private fun DrawScope.jars(t: Double, fx: RoomFx) {
@@ -457,10 +475,19 @@ class RoomScene(val m: RoomModel, private val pics: RoomPics) {
         }
     }
 
-    /** What lies under a point ([u], [v] as parts of the room): a lodger first, then a jar, then the pantry or the stove. */
+    /** The thing under a finger, the topmost; a small one can be missed by a little. */
+    fun thing(u: Float, v: Float): Thing? {
+        val o = Offset(u * W, v * H)
+        return (things.asReversed().firstOrNull { it.first.contains(o) } ?: things.asReversed().firstOrNull { it.second != Thing.RUG && it.first.inflate(W * .035f).contains(o) })?.second
+    }
+
+    fun at(p: Thing, fx: RoomFx? = null): At = fx?.heldAt?.takeIf { fx.held == p } ?: m.spots[p] ?: p.home
+
+    /** What lies under a point ([u], [v] as parts of the room): a lodger first, then a jar, a thing, then the pantry or the stove. */
     fun hit(u: Float, v: Float): Spot? {
         val px = u * W; val py = v * H
         for ((r, s) in hits.asReversed()) if (r.contains(Offset(px, py))) return s
+        thing(u, v)?.let { if (it != Thing.RUG) return Spot.Item(it) }
         if (u in .41f..0.71f && v in .07f..0.31f) return Spot.Pantry
         if (u in .72f..1f && v in .19f..0.6f) return Spot.Stove
         return null
